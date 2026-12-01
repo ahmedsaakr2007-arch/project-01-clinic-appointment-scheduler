@@ -40,26 +40,21 @@ class ClinicTestCase(unittest.TestCase):
         self.db.close()
         os.unlink(self.tmp.name)
 
-    # 1 ---------------------------------------------------------------- R1
     def test_same_slot_twice_is_rejected(self):
         self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
         with self.assertRaises(ValidationError) as ctx:
             self.service.book(self.doctor.id, self.omar.id, f"{self.day} 10:00")
         self.assertEqual(ctx.exception.message, "Slot taken")
 
-    # 2 ---------------------------------------------------------------- R2
     def test_slot_outside_shift_is_rejected(self):
         with self.assertRaises(ValidationError) as ctx:
             self.service.book(self.doctor.id, self.sara.id, f"{self.day} 18:00")
         self.assertIn("outside", ctx.exception.message)
-        # bad input: a time that is not on the half hour
         with self.assertRaises(ValidationError) as ctx2:
             self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:15")
         self.assertEqual(ctx2.exception.message, "Pick a 30-minute slot")
 
-    # 3 ---------------------------------------------------------------- R3
     def test_cancel_one_hour_before_is_rejected(self):
-        # a 24-hour doctor so this test works at any time of day
         night = self.service.add_doctor("Dr. Night", "Emergency", "00:00", "23:59")
         slot = datetime.now() + timedelta(hours=1)
         slot = slot.replace(minute=0 if slot.minute < 30 else 30, second=0, microsecond=0)
@@ -68,10 +63,8 @@ class ClinicTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError) as ctx:
             self.service.cancel(appt.id, now=datetime.now())
         self.assertEqual(ctx.exception.message, "Cancelling needs at least 2 hours notice")
-        # cancelling early enough works
         self.service.cancel(appt.id, now=datetime.now() - timedelta(hours=5))
 
-    # 4 ---------------------------------------------------------------- R7
     def test_bad_phone_and_duplicate_phone_are_rejected(self):
         with self.assertRaises(ValidationError) as ctx:
             self.service.add_patient("Bad Phone", "12345")
@@ -80,14 +73,12 @@ class ClinicTestCase(unittest.TestCase):
             self.service.add_patient("Copy Cat", "01012345678")
         self.assertEqual(ctx2.exception.message, "Phone already registered")
 
-    # 5 ---------------------------------------------------------------- R4
     def test_patient_cannot_hold_two_visits_in_one_day(self):
         self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
         with self.assertRaises(ValidationError) as ctx:
             self.service.book(self.other.id, self.sara.id, f"{self.day} 11:00")
         self.assertEqual(ctx.exception.message, "You already have a visit that day")
 
-    # 6 ---------------------------------------------------------------- R6
     def test_doctor_holds_at_most_sixteen_visits_per_day(self):
         long_day = self.service.add_doctor("Dr. Long", "Internal", "08:00", "18:00")
         patients = [self.service.add_patient(f"Patient {i}", f"010000000{i:02d}", 1990)
@@ -100,14 +91,12 @@ class ClinicTestCase(unittest.TestCase):
             self.service.book(long_day.id, patients[16].id, f"{self.day} 16:00")
         self.assertEqual(ctx.exception.message, "Doctor is fully booked")
 
-    # 7 ---------------------------------------------------------------- R8
     def test_visit_note_before_the_visit_is_rejected(self):
         appt = self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
         with self.assertRaises(ValidationError) as ctx:
             self.service.add_visit_note(self.sara.id, "Flu", appt.id)
         self.assertEqual(ctx.exception.message, "Visit has not happened yet")
 
-    # 8 ------------------------------------------------------- CSV report
     def test_day_report_exports_csv(self):
         self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
         path = self.service.export_day_csv(self.doctor.id, self.day, folder=self.tmp.name + "_reports")
@@ -117,7 +106,6 @@ class ClinicTestCase(unittest.TestCase):
         self.assertIn("slot_time,patient,phone,doctor,status", text)
         self.assertIn("Sara Ali", text)
 
-    # 9 ------------------------------------------------- waiting list bonus
     def test_cancelled_slot_is_filled_from_waiting_list(self):
         appt = self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
         self.service.join_waiting_list(self.doctor.id, self.omar.id, f"{self.day} 10:00")
@@ -127,7 +115,6 @@ class ClinicTestCase(unittest.TestCase):
         self.assertEqual(filled.patient_id, self.omar.id)
         self.assertEqual(filled.slot_time, f"{self.day} 10:00")
 
-    # 10 ------------------------------------------------------ search works
     def test_patient_search_by_name_and_phone(self):
         self.assertEqual([p.name for p in self.service.find_patient("sara")], ["Sara Ali"])
         self.assertEqual([p.name for p in self.service.find_patient("0112")], ["Omar Khaled"])

@@ -1,4 +1,12 @@
+# MediSlot - Clinic Appointment Scheduler
 
+Python desktop app for clinic front desks: patient records, doctor schedules, appointments, billing and reports.
+
+## Run
+
+    python app.py
+
+Demo data is created on first run. All names and records in the demo data are made up.
 
 ---
 

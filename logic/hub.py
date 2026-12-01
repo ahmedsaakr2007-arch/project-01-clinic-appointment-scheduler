@@ -47,7 +47,6 @@ class ClinicHub:
         self.core = AppointmentService(db)
         self.store = ExtraStore(db)
 
-    # ------------------------------------------------------------- lookups
     def doctors(self) -> list[dict]:
         return self.store.doctors_full()
 
@@ -99,7 +98,6 @@ class ClinicHub:
         patient["invoices"] = [i for i in self.store.invoices() if i["patient"] == patient["name"]]
         return patient
 
-    # ------------------------------------------------------------- booking
     def book(self, doctor_id: int, patient_id: int, slot_time: str, now: datetime | None = None) -> dict:
         appointment = self.core.book(doctor_id, patient_id, slot_time, now=now)
         doctor = self.core.doctor(doctor_id)
@@ -173,7 +171,6 @@ class ClinicHub:
     def waiting_list(self) -> list[dict]:
         return self.store.waiting_rows()
 
-    # --------------------------------------------------------- patients etc.
     def add_patient(self, data: dict) -> dict:
         patient = self.core.add_patient(data.get("name", ""), data.get("phone", ""), data.get("birth_year") or None)
         blood = data.get("blood_type", "")
@@ -249,7 +246,6 @@ class ClinicHub:
         self.store.log("review", f"New {number}-star review", patient_id, doctor_id)
         return {"id": rid}
 
-    # ------------------------------------------------------------- billing
     def invoices(self) -> list[dict]:
         return self.store.invoices()
 
@@ -266,7 +262,6 @@ class ClinicHub:
         self.store.log("paid", f"Invoice #{invoice['id']} paid by {method}", invoice["patient_id"])
         return self.store.get_invoice(invoice["id"]) or {}
 
-    # -------------------------------------------------------------- views
     def schedule(self, day: str) -> dict:
         """All doctors for one day, for the timeline."""
         rows = self.store.appointments_between(day, day)

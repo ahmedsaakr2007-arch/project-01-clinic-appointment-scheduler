@@ -75,7 +75,7 @@ def seed(db_path: str | None = None) -> Database:
     reviewed: set[tuple[int, int]] = set()
     for offset in range(-21, 15):
         day = (now + timedelta(days=offset)).strftime("%Y-%m-%d")
-        if (now + timedelta(days=offset)).weekday() == 4:        # Friday: clinic closed
+        if (now + timedelta(days=offset)).weekday() == 4:
             continue
         for doc in doctors:
             labels = [s for s in hub.core.free_slots(doc["id"], day)]
@@ -112,7 +112,7 @@ def seed(db_path: str | None = None) -> Database:
                 elif rnd.random() < 0.06:
                     hub.cancel(appt["id"], now=now)
 
-    for patient in patients:                                      # a short vitals history for each patient
+    for patient in patients:
         base_sys = rnd.randrange(108, 142)
         for k in range(3):
             day = (now - timedelta(days=60 - k * 25)).strftime("%Y-%m-%d")
@@ -120,7 +120,6 @@ def seed(db_path: str | None = None) -> Database:
                                  rnd.randrange(60, 96), round(rnd.uniform(36.4, 37.4), 1),
                                  round(rnd.uniform(52, 98) + k * .3, 1))
 
-    # waiting list: a few people waiting for slots that are already taken
     upcoming = hub.store.upcoming(now.strftime("%Y-%m-%d %H:%M"), 40)
     for appt in rnd.sample(upcoming, 4):
         waiter = rnd.choice(patients)
@@ -130,7 +129,6 @@ def seed(db_path: str | None = None) -> Database:
             except ValidationError:
                 pass
 
-    # a believable activity feed: keep the newest events and spread them over the last hours
     conn = db.connect()
     conn.execute("DELETE FROM activity")
     events = [("booked", "booked a visit", 0), ("paid", "paid an invoice", 0), ("done", "finished a visit", 0)]

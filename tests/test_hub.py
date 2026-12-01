@@ -41,7 +41,6 @@ class HubTestCase(unittest.TestCase):
     def book(self, hour: int = 10) -> dict:
         return self.hub.book(self.doc["id"], self.pat["id"], self.slot(hour))
 
-    # R9 billing
     def test_booking_creates_unpaid_invoice_and_payment_settles_it(self):
         appt = self.book()
         invoice = self.hub.invoices()[0]
@@ -66,7 +65,6 @@ class HubTestCase(unittest.TestCase):
         self.hub.cancel(appt["id"])
         self.assertEqual(self.hub.invoices()[0]["status"], "void")
 
-    # R10 prescriptions
     def test_prescription_needs_medicine_name_and_sane_days(self):
         self.hub.add_prescription(self.pat["id"], self.doc["id"], "Amoxicillin", "500mg", 7)
         with self.assertRaises(ValidationError):
@@ -74,7 +72,6 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.hub.add_prescription(self.pat["id"], self.doc["id"], "Aspirin", "1", 0)
 
-    # R11 vitals
     def test_vitals_reject_impossible_values(self):
         good = {"bp_sys": 120, "bp_dia": 80, "pulse": 70, "temp_c": 36.8, "weight_kg": 70}
         self.assertTrue(self.hub.add_vitals(self.pat["id"], good)["id"])
@@ -82,7 +79,6 @@ class HubTestCase(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 self.hub.add_vitals(self.pat["id"], {**good, **bad})
 
-    # R12 reviews
     def test_review_needs_finished_visit_and_only_once(self):
         with self.assertRaises(ValidationError) as ctx:
             self.hub.add_review(self.doc["id"], self.pat["id"], 5, "great")
@@ -95,7 +91,6 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.hub.add_review(self.doc["id"], self.pat["id"], 9, "")
 
-    # R13 reschedule
     def test_reschedule_moves_visit_and_checks_slot(self):
         appt = self.book(10)
         moved = self.hub.reschedule(appt["id"], self.slot(12))

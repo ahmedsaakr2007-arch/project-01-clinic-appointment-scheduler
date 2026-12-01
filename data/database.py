@@ -10,8 +10,6 @@ import sqlite3
 import sys
 
 if getattr(sys, "frozen", False):
-    # Packaged exe (PyInstaller): read bundled files from its temp folder,
-    # keep the database next to the exe so it survives restarts.
     _RESOURCE_DIR = getattr(sys, "_MEIPASS")
     _RUN_DIR = os.path.dirname(sys.executable)
 else:
@@ -29,7 +27,6 @@ class Database:
         self.path = path or DEFAULT_DB
         self._conn: sqlite3.Connection | None = None
 
-    # ------------------------------------------------------------------ setup
     def connect(self) -> sqlite3.Connection:
         if self._conn is None:
             self._conn = sqlite3.connect(self.path, check_same_thread=False)
@@ -51,7 +48,6 @@ class Database:
         """Drop and recreate every table (used by the seed script and tests)."""
         self.init_schema()
 
-    # ---------------------------------------------------------------- doctors
     def add_doctor(self, name: str, specialty: str, shift_start: str, shift_end: str) -> int:
         cur = self.connect().execute(
             "INSERT INTO doctors (name, specialty, shift_start, shift_end) VALUES (?,?,?,?)",
@@ -77,7 +73,6 @@ class Database:
         )
         self.connect().commit()
 
-    # --------------------------------------------------------------- patients
     def add_patient(self, name: str, phone: str, birth_year: int | None) -> int:
         cur = self.connect().execute(
             "INSERT INTO patients (name, phone, birth_year) VALUES (?,?,?)",
@@ -111,7 +106,6 @@ class Database:
         self.connect().execute("DELETE FROM patients WHERE id = ?", (patient_id,))
         self.connect().commit()
 
-    # ----------------------------------------------------------- appointments
     def add_appointment(self, doctor_id: int, patient_id: int, slot_time: str,
                         status: str = "booked") -> int:
         cur = self.connect().execute(
@@ -192,7 +186,6 @@ class Database:
             (doctor_id, day),
         ).fetchall()
 
-    # ------------------------------------------------------------ visit notes
     def add_visit_note(self, patient_id: int, appointment_id: int | None,
                        day: str, diagnosis: str) -> int:
         cur = self.connect().execute(
@@ -209,7 +202,6 @@ class Database:
             (patient_id,),
         ).fetchall()
 
-    # ----------------------------------------------------------- waiting list
     def add_to_waiting_list(self, doctor_id: int, patient_id: int, slot_time: str) -> int:
         cur = self.connect().execute(
             "INSERT INTO waiting_list (doctor_id, patient_id, slot_time) VALUES (?,?,?)",

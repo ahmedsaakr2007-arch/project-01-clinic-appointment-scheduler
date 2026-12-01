@@ -32,7 +32,7 @@ def make_server(routes: dict[str, Handler], host: str, port: int) -> ThreadingHT
     class RequestHandler(BaseHTTPRequestHandler):
         server_version = "Studio/1.0"
 
-        def log_message(self, format: str, *args: Any) -> None:   # keep the console quiet
+        def log_message(self, format: str, *args: Any) -> None:
             return
 
         def _send(self, status: int, payload: bytes, ctype: str) -> None:
@@ -69,7 +69,7 @@ def make_server(routes: dict[str, Handler], host: str, port: int) -> ThreadingHT
             except ValidationError as exc:
                 self._json(400, {"error": str(exc), "rule": getattr(exc, "rule", "")})
                 return
-            except Exception as exc:                        # never leak a traceback page
+            except Exception as exc:
                 self._json(500, {"error": "Something went wrong: %s" % exc})
                 return
             self._json(200, result)

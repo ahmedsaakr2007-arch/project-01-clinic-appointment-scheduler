@@ -25,7 +25,6 @@ class ExtraStore:
         row = self.conn.execute(sql, args).fetchone()
         return dict(row) if row else None
 
-    # ---------------------------------------------------------------- profiles
     def update_doctor_profile(self, doctor_id: int, fee: int, years: int, bio: str,
                               room: str, email: str) -> None:
         self.conn.execute("UPDATE doctors SET fee=?, years=?, bio=?, room=?, email=? WHERE id=?",
@@ -59,7 +58,6 @@ class ExtraStore:
         from datetime import datetime
         return datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # ------------------------------------------------------------ appointments
     APPT = ("SELECT a.id, a.slot_time, a.status, a.doctor_id, a.patient_id, d.name AS doctor, d.specialty, "
             "p.name AS patient, p.phone, COALESCE(i.status,'') AS invoice_status, COALESCE(i.amount,0) AS amount "
             "FROM appointments a JOIN doctors d ON d.id=a.doctor_id JOIN patients p ON p.id=a.patient_id "
@@ -118,7 +116,6 @@ class ExtraStore:
             "w.doctor_id, w.patient_id FROM waiting_list w JOIN doctors d ON d.id=w.doctor_id "
             "JOIN patients p ON p.id=w.patient_id ORDER BY w.slot_time, w.id")
 
-    # ---------------------------------------------------------------- invoices
     def add_invoice(self, appointment_id: int, patient_id: int, amount: int) -> int:
         cur = self.conn.execute("INSERT OR IGNORE INTO invoices (appointment_id, patient_id, amount) VALUES (?,?,?)",
                                 (appointment_id, patient_id, amount))
@@ -149,7 +146,6 @@ class ExtraStore:
             "JOIN appointments a ON a.id=i.appointment_id WHERE a.status!='cancelled' "
             "AND substr(a.slot_time,1,10) BETWEEN ? AND ? GROUP BY 1 ORDER BY 1", (start_day, end_day))
 
-    # ----------------------------------------------------------- prescriptions
     def add_prescription(self, patient_id: int, doctor_id: int, appointment_id: int | None,
                          medication: str, dose: str, days: int) -> int:
         cur = self.conn.execute(
@@ -162,7 +158,6 @@ class ExtraStore:
         return self._all("SELECT r.*, d.name AS doctor FROM prescriptions r JOIN doctors d ON d.id=r.doctor_id "
                          "WHERE r.patient_id=? ORDER BY r.created_at DESC, r.id DESC", (patient_id,))
 
-    # ------------------------------------------------------------------ vitals
     def add_vitals(self, patient_id: int, day: str, sys_: int, dia: int, pulse: int, temp: float, weight: float) -> int:
         cur = self.conn.execute(
             "INSERT INTO vitals (patient_id, day, bp_sys, bp_dia, pulse, temp_c, weight_kg) VALUES (?,?,?,?,?,?,?)",
@@ -173,7 +168,6 @@ class ExtraStore:
     def vitals(self, patient_id: int) -> list[dict]:
         return self._all("SELECT * FROM vitals WHERE patient_id=? ORDER BY day, id", (patient_id,))
 
-    # ----------------------------------------------------------------- reviews
     def add_review(self, doctor_id: int, patient_id: int, stars: int, comment: str) -> int:
         cur = self.conn.execute("INSERT INTO reviews (doctor_id, patient_id, stars, comment) VALUES (?,?,?,?)",
                                 (doctor_id, patient_id, stars, comment))
@@ -184,7 +178,6 @@ class ExtraStore:
         return self._all("SELECT r.*, p.name AS patient FROM reviews r JOIN patients p ON p.id=r.patient_id "
                          "WHERE r.doctor_id=? ORDER BY r.created_at DESC, r.id DESC", (doctor_id,))
 
-    # ---------------------------------------------------------------- activity
     def log(self, kind: str, text: str, patient_id: int | None = None, doctor_id: int | None = None,
             ts: str | None = None) -> None:
         if ts:
@@ -198,7 +191,6 @@ class ExtraStore:
     def activity(self, limit: int) -> list[dict]:
         return self._all("SELECT * FROM activity ORDER BY ts DESC, id DESC LIMIT ?", (limit,))
 
-    # ------------------------------------------------------------------ search
     def search(self, text: str) -> dict:
         like = f"%{text.strip()}%"
         return {

@@ -80,7 +80,6 @@ class Patient:
     def validate(self) -> None:
         if not self.name or len(self.name.strip()) < 2:
             raise ValidationError("Patient name is required", "format")
-        # R7: 11 digits
         if not PHONE_RE.match((self.phone or "").strip()):
             raise ValidationError("Phone number must be 11 digits", "R7")
         if self.birth_year is not None:
@@ -103,7 +102,6 @@ class Appointment:
 
     def validate(self) -> None:
         slot = parse_slot(self.slot_time)
-        # R5: 30-minute appointments that start on :00 or :30
         if slot.minute not in (0, 30):
             raise ValidationError("Pick a 30-minute slot", "R5")
         if self.status not in STATUSES:

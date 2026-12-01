@@ -17,16 +17,15 @@ from data.database import Database
 from .exceptions import ValidationError
 from .models import Appointment, Doctor, Patient, VisitNote, parse_slot
 
-MAX_PER_DAY = 16          # R6
-CANCEL_WINDOW = timedelta(hours=2)   # R3
-SLOT_MINUTES = 30         # R5
+MAX_PER_DAY = 16
+CANCEL_WINDOW = timedelta(hours=2)
+SLOT_MINUTES = 30
 
 
 class AppointmentService:
     def __init__(self, db: Database):
         self.db = db
 
-    # ------------------------------------------------------------- doctors
     def add_doctor(self, name: str, specialty: str, shift_start: str, shift_end: str) -> Doctor:
         doctor = Doctor(0, (name or "").strip(), (specialty or "").strip(),
                         (shift_start or "").strip(), (shift_end or "").strip())
@@ -44,7 +43,6 @@ class AppointmentService:
             raise ValidationError("That doctor does not exist", "lookup")
         return Doctor.from_row(row)
 
-    # ------------------------------------------------------------ patients
     def add_patient(self, name: str, phone: str, birth_year: int | None = None) -> Patient:
         patient = Patient(0, (name or "").strip(), (phone or "").strip(), birth_year)
         patient.validate()
@@ -68,11 +66,10 @@ class AppointmentService:
     def patient_history(self, patient_id: int) -> list[dict]:
         return [dict(r) for r in self.db.patient_history(patient_id)]
 
-    # -------------------------------------------------------- free slots
     def free_slots(self, doctor_id: int, day: str) -> list[str]:
         """All 30-minute slots inside the shift that are still free on that day."""
         doctor = self.doctor(doctor_id)
-        parse_slot(f"{day} 00:00")  # validates the date
+        parse_slot(f"{day} 00:00")
         taken = set(self.db.booked_slots(doctor_id, day))
         start, end = doctor.shift_range()
         cursor = datetime.strptime(f"{day} {start[0]:02d}:{start[1]:02d}", "%Y-%m-%d %H:%M")
@@ -85,43 +82,41 @@ class AppointmentService:
             cursor += timedelta(minutes=SLOT_MINUTES)
         return slots
 
-    # ------------------------------------------------------------- booking
     def book(self, doctor_id: int, patient_id: int, slot_time: str,
              now: datetime | None = None) -> Appointment:
         """Book a visit. Enforces R1, R2, R4, R5, R6, R7 (phone) and past slots."""
         now = now or datetime.now()
         appointment = Appointment(0, doctor_id, patient_id, (slot_time or "").strip())
-        appointment.validate()                      # R5 + format
+        appointment.validate()
 
         doctor = self.doctor(doctor_id)
         patient = self.patient(patient_id)
-        patient.validate()                          # R7
+        patient.validate()
         slot = appointment.slot_datetime
 
         if slot < now:
             raise ValidationError("That slot is already in the past", "R2")
-        if not doctor.works_at(slot):               # R2
+        if not doctor.works_at(slot):
             raise ValidationError(
                 f"Slot is outside {doctor.name}'s shift "
                 f"({doctor.shift_start}-{doctor.shift_end})", "R2")
         if self.db.patient_day_appointments(patient_id, appointment.day):
-            raise ValidationError("You already have a visit that day", "R4")   # R4
-        if self.db.count_day(doctor_id, appointment.day) >= MAX_PER_DAY:      # R6
+            raise ValidationError("You already have a visit that day", "R4")
+        if self.db.count_day(doctor_id, appointment.day) >= MAX_PER_DAY:
             raise ValidationError("Doctor is fully booked", "R6")
         if f"{appointment.day} {slot.strftime('%H:%M')}" in self.db.booked_slots(
                 doctor_id, appointment.day):
-            raise ValidationError("Slot taken", "R1")                         # R1
+            raise ValidationError("Slot taken", "R1")
 
         try:
             appointment.id = self.db.add_appointment(
                 doctor_id, patient_id, appointment.slot_time, "booked")
-        except Exception as exc:                    # UNIQUE(doctor_id, slot_time)
+        except Exception as exc:
             if "UNIQUE" in str(exc):
                 raise ValidationError("Slot taken", "R1") from None
             raise
         return appointment
 
-    # ------------------------------------------------------------ cancelling
     def cancel(self, appointment_id: int, now: datetime | None = None) -> Appointment | None:
         """Cancel a visit at least 2 hours before it starts (R3).
 
@@ -137,7 +132,7 @@ class AppointmentService:
             raise ValidationError("This visit is already cancelled", "R3")
         if appointment.status == "done":
             raise ValidationError("A finished visit cannot be cancelled", "R3")
-        if appointment.slot_datetime - now < CANCEL_WINDOW:          # R3
+        if appointment.slot_datetime - now < CANCEL_WINDOW:
             raise ValidationError("Cancelling needs at least 2 hours notice", "R3")
 
         self.db.set_appointment_status(appointment_id, "cancelled")
@@ -164,7 +159,6 @@ class AppointmentService:
         appointment.status = "done"
         return appointment
 
-    # ---------------------------------------------------------- waiting list
     def join_waiting_list(self, doctor_id: int, patient_id: int, slot_time: str) -> None:
         slot = parse_slot(slot_time)
         self.doctor(doctor_id)
@@ -173,7 +167,6 @@ class AppointmentService:
             raise ValidationError("Pick a 30-minute slot", "R5")
         self.db.add_to_waiting_list(doctor_id, patient_id, slot_time)
 
-    # ----------------------------------------------------------- visit notes
     def add_visit_note(self, patient_id: int, diagnosis: str,
                        appointment_id: int | None = None,
                        now: datetime | None = None) -> VisitNote:
@@ -192,7 +185,6 @@ class AppointmentService:
         note.id = self.db.add_visit_note(patient_id, appointment_id, note.date, note.diagnosis)
         return note
 
-    # ------------------------------------------------------------- schedule
     def day_schedule(self, doctor_id: int, day: str) -> list[dict]:
         return [dict(r) for r in self.db.appointments_by_day(doctor_id, day)]
 
@@ -203,7 +195,6 @@ class AppointmentService:
         return {"booked": booked, "done": done, "cancelled": cancelled,
                 "free": len(self.free_slots(doctor_id, day))}
 
-    # -------------------------------------------------------------- reports
     def export_day_csv(self, doctor_id: int, day: str,
                        folder: str | None = None) -> str:
         """Reporting requirement: one report exported to CSV."""

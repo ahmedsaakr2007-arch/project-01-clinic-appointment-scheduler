@@ -46,7 +46,7 @@ def many(texts, lang, size=20):
     for i in range(0, len(texts), size):
         chunk = texts[i:i + size]
         out = batch(chunk, lang)
-        if out is None:                      # fall back to one by one
+        if out is None:
             out = [(batch([t], lang) or [None])[0] for t in chunk]
         for t, o in zip(chunk, out):
             if o:
@@ -56,7 +56,7 @@ def many(texts, lang, size=20):
 
 
 def save(data, strings):
-    for lang in list(data):                # drop texts the UI no longer uses
+    for lang in list(data):
         data[lang] = {k: v for k, v in data[lang].items() if k in strings}
     fr = os.path.join(ROOT, "tools", "fragments.json")
     frag = json.load(open(fr, encoding="utf-8")) if os.path.exists(fr) else []

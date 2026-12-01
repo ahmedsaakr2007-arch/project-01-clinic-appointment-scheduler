@@ -171,7 +171,7 @@ class RunTest(unittest.TestCase):
                 break
             time.sleep(0.05)
         self.assertTrue(servers, "the server never started")
-        servers[0].shutdown()                          # the window closing
+        servers[0].shutdown()
         thread.join(timeout=10)
         self.assertFalse(thread.is_alive())
         self.assertEqual(result, [0])

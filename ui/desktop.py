@@ -49,7 +49,6 @@ _MAC_BROWSERS = (
 _UNIX_BROWSERS = ("microsoft-edge", "google-chrome", "chromium", "chromium-browser")
 
 
-# --------------------------------------------------------------------------- port
 def requested_port() -> int:
     """The port asked for in ``PORT``, or 0 when nothing was asked for."""
     try:
@@ -75,7 +74,6 @@ def start_server(make_server: ServerFactory) -> tuple[Any, int]:
     return server, int(server.server_address[1])
 
 
-# ------------------------------------------------------------------------ window
 def find_browser() -> str | None:
     """Path of Microsoft Edge or Google Chrome, or None when neither is installed."""
     if sys.platform.startswith("win"):
@@ -136,12 +134,11 @@ def show_webview_window(title: str, url: str) -> bool:
                               min_size=(MIN_WIDTH, MIN_HEIGHT))
         webview.start()
         return True
-    except Exception as exc:      # no WebView2, no desktop session, old Windows ...
+    except Exception as exc:
         print(f"The app window could not open ({exc}) - trying Edge or Chrome.")
         return False
 
 
-# --------------------------------------------------------------------------- run
 def mode() -> str:
     """``no-window``, ``browser`` or ``window`` (the default)."""
     if "--no-window" in sys.argv or os.environ.get("NO_BROWSER"):
