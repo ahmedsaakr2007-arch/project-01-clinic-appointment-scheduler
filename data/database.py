@@ -1,0 +1,230 @@
+"""Data tier: every SQL statement of MediSlot lives here.
+
+The logic tier and the UI tier never build SQL themselves; they call this class.
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import sys
+
+if getattr(sys, "frozen", False):
+    # Packaged exe (PyInstaller): read bundled files from its temp folder,
+    # keep the database next to the exe so it survives restarts.
+    _RESOURCE_DIR = getattr(sys, "_MEIPASS")
+    _RUN_DIR = os.path.dirname(sys.executable)
+else:
+    _RESOURCE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _RUN_DIR = _RESOURCE_DIR
+
+SCHEMA_PATH = os.path.join(_RESOURCE_DIR, "data", "schema.sql")
+DEFAULT_DB = os.environ.get("APP_DB") or os.path.join(_RUN_DIR, "clinic.db")
+
+
+class Database:
+    """Thin, explicit CRUD layer over the SQLite file."""
+
+    def __init__(self, path: str | None = None):
+        self.path = path or DEFAULT_DB
+        self._conn: sqlite3.Connection | None = None
+
+    # ------------------------------------------------------------------ setup
+    def connect(self) -> sqlite3.Connection:
+        if self._conn is None:
+            self._conn = sqlite3.connect(self.path, check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA foreign_keys = ON")
+        return self._conn
+
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
+    def init_schema(self) -> None:
+        with open(SCHEMA_PATH, encoding="utf-8") as fh:
+            self.connect().executescript(fh.read())
+        self.connect().commit()
+
+    def reset(self) -> None:
+        """Drop and recreate every table (used by the seed script and tests)."""
+        self.init_schema()
+
+    # ---------------------------------------------------------------- doctors
+    def add_doctor(self, name: str, specialty: str, shift_start: str, shift_end: str) -> int:
+        cur = self.connect().execute(
+            "INSERT INTO doctors (name, specialty, shift_start, shift_end) VALUES (?,?,?,?)",
+            (name, specialty, shift_start, shift_end),
+        )
+        self.connect().commit()
+        return int(cur.lastrowid or 0)
+
+    def get_doctor(self, doctor_id: int) -> sqlite3.Row | None:
+        return self.connect().execute(
+            "SELECT * FROM doctors WHERE id = ?", (doctor_id,)
+        ).fetchone()
+
+    def list_doctors(self) -> list[sqlite3.Row]:
+        return self.connect().execute(
+            "SELECT * FROM doctors ORDER BY name"
+        ).fetchall()
+
+    def update_doctor_shift(self, doctor_id: int, shift_start: str, shift_end: str) -> None:
+        self.connect().execute(
+            "UPDATE doctors SET shift_start = ?, shift_end = ? WHERE id = ?",
+            (shift_start, shift_end, doctor_id),
+        )
+        self.connect().commit()
+
+    # --------------------------------------------------------------- patients
+    def add_patient(self, name: str, phone: str, birth_year: int | None) -> int:
+        cur = self.connect().execute(
+            "INSERT INTO patients (name, phone, birth_year) VALUES (?,?,?)",
+            (name, phone, birth_year),
+        )
+        self.connect().commit()
+        return int(cur.lastrowid or 0)
+
+    def get_patient(self, patient_id: int) -> sqlite3.Row | None:
+        return self.connect().execute(
+            "SELECT * FROM patients WHERE id = ?", (patient_id,)
+        ).fetchone()
+
+    def find_patient(self, text: str) -> list[sqlite3.Row]:
+        """Search by name fragment or phone (the Patients tab search box)."""
+        like = f"%{text.strip()}%"
+        return self.connect().execute(
+            "SELECT * FROM patients WHERE name LIKE ? OR phone LIKE ? ORDER BY name",
+            (like, like),
+        ).fetchall()
+
+    def patient_by_phone(self, phone: str) -> sqlite3.Row | None:
+        return self.connect().execute(
+            "SELECT * FROM patients WHERE phone = ?", (phone,)
+        ).fetchone()
+
+    def list_patients(self) -> list[sqlite3.Row]:
+        return self.connect().execute("SELECT * FROM patients ORDER BY name").fetchall()
+
+    def delete_patient(self, patient_id: int) -> None:
+        self.connect().execute("DELETE FROM patients WHERE id = ?", (patient_id,))
+        self.connect().commit()
+
+    # ----------------------------------------------------------- appointments
+    def add_appointment(self, doctor_id: int, patient_id: int, slot_time: str,
+                        status: str = "booked") -> int:
+        cur = self.connect().execute(
+            "INSERT INTO appointments (doctor_id, patient_id, slot_time, status) "
+            "VALUES (?,?,?,?)",
+            (doctor_id, patient_id, slot_time, status),
+        )
+        self.connect().commit()
+        return int(cur.lastrowid or 0)
+
+    def get_appointment(self, appointment_id: int) -> sqlite3.Row | None:
+        return self.connect().execute(
+            "SELECT * FROM appointments WHERE id = ?", (appointment_id,)
+        ).fetchone()
+
+    def set_appointment_status(self, appointment_id: int, status: str) -> None:
+        self.connect().execute(
+            "UPDATE appointments SET status = ? WHERE id = ?", (status, appointment_id)
+        )
+        self.connect().commit()
+
+    def delete_appointment(self, appointment_id: int) -> None:
+        self.connect().execute("DELETE FROM appointments WHERE id = ?", (appointment_id,))
+        self.connect().commit()
+
+    def appointments_by_day(self, doctor_id: int, day: str) -> list[sqlite3.Row]:
+        return self.connect().execute(
+            "SELECT a.id, a.slot_time, a.status, p.name AS patient_name, p.id AS patient_id "
+            "FROM appointments a JOIN patients p ON p.id = a.patient_id "
+            "WHERE a.doctor_id = ? AND substr(a.slot_time, 1, 10) = ? "
+            "ORDER BY a.slot_time",
+            (doctor_id, day),
+        ).fetchall()
+
+    def booked_slots(self, doctor_id: int, day: str) -> list[str]:
+        rows = self.connect().execute(
+            "SELECT slot_time FROM appointments "
+            "WHERE doctor_id = ? AND substr(slot_time, 1, 10) = ? "
+            "AND status IN ('booked', 'done')",
+            (doctor_id, day),
+        ).fetchall()
+        return [r["slot_time"] for r in rows]
+
+    def count_day(self, doctor_id: int, day: str, statuses: tuple[str, ...] = ("booked", "done")) -> int:
+        marks = ",".join("?" for _ in statuses)
+        row = self.connect().execute(
+            f"SELECT COUNT(*) AS n FROM appointments "
+            f"WHERE doctor_id = ? AND substr(slot_time, 1, 10) = ? AND status IN ({marks})",
+            (doctor_id, day, *statuses),
+        ).fetchone()
+        return int(row["n"])
+
+    def patient_day_appointments(self, patient_id: int, day: str) -> list[sqlite3.Row]:
+        return self.connect().execute(
+            "SELECT * FROM appointments WHERE patient_id = ? "
+            "AND substr(slot_time, 1, 10) = ? AND status IN ('booked', 'done')",
+            (patient_id, day),
+        ).fetchall()
+
+    def patient_history(self, patient_id: int) -> list[sqlite3.Row]:
+        return self.connect().execute(
+            "SELECT a.slot_time, a.status, d.name AS doctor_name, d.specialty, "
+            "       (SELECT group_concat(v.diagnosis, '; ') FROM visit_notes v "
+            "        WHERE v.patient_id = a.patient_id AND v.date = substr(a.slot_time, 1, 10)) AS diagnosis "
+            "FROM appointments a JOIN doctors d ON d.id = a.doctor_id "
+            "WHERE a.patient_id = ? ORDER BY a.slot_time DESC",
+            (patient_id,),
+        ).fetchall()
+
+    def report_rows(self, doctor_id: int, day: str) -> list[sqlite3.Row]:
+        return self.connect().execute(
+            "SELECT a.slot_time, p.name AS patient, p.phone, d.name AS doctor, a.status "
+            "FROM appointments a "
+            "JOIN patients p ON p.id = a.patient_id "
+            "JOIN doctors  d ON d.id = a.doctor_id "
+            "WHERE a.doctor_id = ? AND substr(a.slot_time, 1, 10) = ? "
+            "ORDER BY a.slot_time",
+            (doctor_id, day),
+        ).fetchall()
+
+    # ------------------------------------------------------------ visit notes
+    def add_visit_note(self, patient_id: int, appointment_id: int | None,
+                       day: str, diagnosis: str) -> int:
+        cur = self.connect().execute(
+            "INSERT INTO visit_notes (patient_id, appointment_id, date, diagnosis) "
+            "VALUES (?,?,?,?)",
+            (patient_id, appointment_id, day, diagnosis),
+        )
+        self.connect().commit()
+        return int(cur.lastrowid or 0)
+
+    def notes_for_patient(self, patient_id: int) -> list[sqlite3.Row]:
+        return self.connect().execute(
+            "SELECT * FROM visit_notes WHERE patient_id = ? ORDER BY date DESC",
+            (patient_id,),
+        ).fetchall()
+
+    # ----------------------------------------------------------- waiting list
+    def add_to_waiting_list(self, doctor_id: int, patient_id: int, slot_time: str) -> int:
+        cur = self.connect().execute(
+            "INSERT INTO waiting_list (doctor_id, patient_id, slot_time) VALUES (?,?,?)",
+            (doctor_id, patient_id, slot_time),
+        )
+        self.connect().commit()
+        return int(cur.lastrowid or 0)
+
+    def first_waiter(self, doctor_id: int, slot_time: str) -> sqlite3.Row | None:
+        return self.connect().execute(
+            "SELECT * FROM waiting_list WHERE doctor_id = ? AND slot_time = ? "
+            "ORDER BY created_at, id LIMIT 1",
+            (doctor_id, slot_time),
+        ).fetchone()
+
+    def remove_waiter(self, waiter_id: int) -> None:
+        self.connect().execute("DELETE FROM waiting_list WHERE id = ?", (waiter_id,))
+        self.connect().commit()

@@ -1,0 +1,36 @@
+
+digraph dfd {
+  rankdir=LR; nodesep=0.5; ranksep=1.0; bgcolor="white";
+  node [fontname="DejaVu Sans", fontsize=10];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#54657a"];
+
+  e1 [label="E1 Receptionist", shape=box, style="filled", fillcolor="#e8f1fb", color="#2c3e50"];
+  e2 [label="E2 Doctor", shape=box, style="filled", fillcolor="#e8f1fb", color="#2c3e50"];
+  e3 [label="E3 Clinic admin", shape=box, style="filled", fillcolor="#e8f1fb", color="#2c3e50"];
+
+  p1 [label="P1\nManage patients\nand doctors", shape=circle, style="filled", fillcolor="#fff8e1", color="#b7791f", width=1.7];
+  p2 [label="P2\nBook / cancel\nappointment", shape=circle, style="filled", fillcolor="#fff8e1", color="#b7791f", width=1.7];
+  p3 [label="P3\nRecord visit\nnotes", shape=circle, style="filled", fillcolor="#fff8e1", color="#b7791f", width=1.5];
+  p4 [label="P4\nSchedule\nreports", shape=circle, style="filled", fillcolor="#fff8e1", color="#b7791f", width=1.4];
+
+  d1 [label="D1 Doctors", shape=cylinder, style="filled", fillcolor="#eafaf1", color="#1e8449"];
+  d2 [label="D2 Appointments", shape=cylinder, style="filled", fillcolor="#eafaf1", color="#1e8449"];
+  d3 [label="D3 Patients", shape=cylinder, style="filled", fillcolor="#eafaf1", color="#1e8449"];
+  d4 [label="D4 Visit notes", shape=cylinder, style="filled", fillcolor="#eafaf1", color="#1e8449"];
+
+  e1 -> p1 [label="patient details"];
+  e3 -> p1 [label="doctor data"];
+  e1 -> p2 [label="booking request"];
+  p1 -> d3 [label="new patient"];
+  p1 -> d1 [label="save doctor\nshift hours"];
+  p2 -> d2 [label="new appointment"];
+  d2 -> p2 [label="existing slots"];
+  d1 -> p2 [label="shift hours"];
+  d3 -> p2 [label="patient record"];
+  e2 -> p3 [label="visit note"];
+  p3 -> d4 [label="note"];
+  p3 -> d3 [label="diagnosis"];
+  d2 -> p4 [label="appointments"];
+  p4 -> e3 [label="CSV report"];
+  p4 -> e1 [label="day schedule"];
+}
