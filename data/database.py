@@ -32,6 +32,7 @@ class Database:
             self._conn = sqlite3.connect(self.path, check_same_thread=False)
             self._conn.row_factory = sqlite3.Row
             self._conn.execute("PRAGMA foreign_keys = ON")
+            self._upgrade()
         return self._conn
 
     def close(self) -> None:
@@ -47,6 +48,52 @@ class Database:
     def reset(self) -> None:
         """Drop and recreate every table (used by the seed script and tests)."""
         self.init_schema()
+
+    def _upgrade(self) -> None:
+        """Bring a database file made by an older build up to the current schema.
+
+        Two things changed for the no-show work: the appointments table gained a
+        reason column, and its status CHECK gained 'no_show'. A SQLite CHECK cannot
+        be altered in place, so the table is rebuilt with the rows kept.
+        """
+        conn = self.connect()
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'appointments'"
+        ).fetchone()
+        if row is None:
+            return
+        sql = row["sql"] or ""
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(appointments)")}
+        if "reason" in cols and "no_show" in sql:
+            return
+        if "reason" not in cols:
+            conn.execute("ALTER TABLE appointments ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
+        if "no_show" not in sql:
+            conn.executescript(
+                """
+                PRAGMA foreign_keys = OFF;
+                CREATE TABLE appointments_new (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    doctor_id  INTEGER NOT NULL REFERENCES doctors(id)  ON DELETE CASCADE,
+                    patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+                    slot_time  TEXT    NOT NULL,
+                    status     TEXT    NOT NULL DEFAULT 'booked'
+                               CHECK (status IN ('booked', 'done', 'cancelled', 'no_show')),
+                    reason     TEXT    NOT NULL DEFAULT '',
+                    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+                );
+                INSERT INTO appointments_new (id, doctor_id, patient_id, slot_time, status, reason, created_at)
+                    SELECT id, doctor_id, patient_id, slot_time, status, reason, created_at FROM appointments;
+                DROP TABLE appointments;
+                ALTER TABLE appointments_new RENAME TO appointments;
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_appointment_slot
+                    ON appointments (doctor_id, slot_time) WHERE status IN ('booked', 'done');
+                CREATE INDEX IF NOT EXISTS idx_appt_day ON appointments (doctor_id, substr(slot_time, 1, 10));
+                CREATE INDEX IF NOT EXISTS idx_appt_patient ON appointments (patient_id, slot_time);
+                PRAGMA foreign_keys = ON;
+                """
+            )
+        conn.commit()
 
     def add_doctor(self, name: str, specialty: str, shift_start: str, shift_end: str) -> int:
         cur = self.connect().execute(
@@ -121,10 +168,17 @@ class Database:
             "SELECT * FROM appointments WHERE id = ?", (appointment_id,)
         ).fetchone()
 
-    def set_appointment_status(self, appointment_id: int, status: str) -> None:
-        self.connect().execute(
-            "UPDATE appointments SET status = ? WHERE id = ?", (status, appointment_id)
-        )
+    def set_appointment_status(self, appointment_id: int, status: str,
+                              reason: str | None = None) -> None:
+        if reason is None:
+            self.connect().execute(
+                "UPDATE appointments SET status = ? WHERE id = ?", (status, appointment_id)
+            )
+        else:
+            self.connect().execute(
+                "UPDATE appointments SET status = ?, reason = ? WHERE id = ?",
+                (status, reason, appointment_id),
+            )
         self.connect().commit()
 
     def delete_appointment(self, appointment_id: int) -> None:

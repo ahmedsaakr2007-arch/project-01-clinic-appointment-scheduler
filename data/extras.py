@@ -58,7 +58,7 @@ class ExtraStore:
         from datetime import datetime
         return datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    APPT = ("SELECT a.id, a.slot_time, a.status, a.doctor_id, a.patient_id, d.name AS doctor, d.specialty, "
+    APPT = ("SELECT a.id, a.slot_time, a.status, a.reason, a.doctor_id, a.patient_id, d.name AS doctor, d.specialty, "
             "p.name AS patient, p.phone, COALESCE(i.status,'') AS invoice_status, COALESCE(i.amount,0) AS amount "
             "FROM appointments a JOIN doctors d ON d.id=a.doctor_id JOIN patients p ON p.id=a.patient_id "
             "LEFT JOIN invoices i ON i.appointment_id=a.id ")
@@ -89,7 +89,7 @@ class ExtraStore:
     def status_counts(self, start_day: str, end_day: str) -> dict:
         rows = self._all("SELECT status, COUNT(*) AS n FROM appointments "
                          "WHERE substr(slot_time,1,10) BETWEEN ? AND ? GROUP BY status", (start_day, end_day))
-        out = {"booked": 0, "done": 0, "cancelled": 0}
+        out = {"booked": 0, "done": 0, "cancelled": 0, "no_show": 0}
         for r in rows:
             out[r["status"]] = r["n"]
         return out

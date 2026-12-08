@@ -8,6 +8,30 @@ Python desktop app for clinic front desks: patient records, doctor schedules, ap
 
 Demo data is created on first run. All names and records in the demo data are made up.
 
+## Screens
+
+![Day schedule](screenshots/day-schedule.png)
+
+The day schedule: every doctor's day as one timeline, with booked, finished, cancelled and missed visits in their own colours.
+
+![Booking](screenshots/booking.png)
+
+Booking a visit: pick a day, a specialty and a doctor, then a free slot. Taken slots are disabled.
+
+![Patient record](screenshots/patient-record.png)
+
+A patient record: the profile, the allergy alert, the last diagnosis and the next visit, with visits, notes, prescriptions, vitals and invoices on the other tabs.
+
+![No-show](screenshots/no-show.png)
+
+Recording a no-show: the reason is saved on the appointment.
+
+A missed visit is still owed, so a no-show leaves the invoice open; a cancellation with at least two hours' notice voids it.
+
+![Appointment slip](screenshots/appointment-slip.png)
+
+The appointment slip the desk previews or prints for the patient: clinic, patient, doctor, date and time.
+
 ---
 
 ## Desktop window

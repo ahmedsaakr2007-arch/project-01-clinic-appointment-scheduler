@@ -16,7 +16,7 @@ TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 PHONE_RE = re.compile(r"^\d{11}$")
 SLOT_FORMAT = "%Y-%m-%d %H:%M"
 
-STATUSES = ("booked", "done", "cancelled")
+STATUSES = ("booked", "done", "cancelled", "no_show")
 
 
 def parse_time(value: str) -> tuple[int, int]:

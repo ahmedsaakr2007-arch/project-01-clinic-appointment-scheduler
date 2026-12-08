@@ -1,5 +1,0 @@
-# MediSlot needs nothing beyond Python 3.10+ (standard library only).
-# Optional, only for the browser test:  playwright
-
-# Optional: a real desktop app window instead of a browser tab (pip install pywebview)
-pywebview>=5.0

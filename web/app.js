@@ -16,7 +16,7 @@
   function go(path) { location.hash = '#/' + path; }
   function fmtTime(slot) { return slot.slice(11); }
   function when(slot) { return K.date(slot.slice(0, 10)) + ', ' + fmtTime(slot); }
-  function statusBadge(s) { return K.badge(s, s === 'done' ? 'ok' : s === 'cancelled' ? 'bad' : 'info'); }
+  function statusBadge(s) { return K.badge(s === 'no_show' ? 'No-show' : s, s === 'done' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'no_show' ? 'warn' : 'info'); }
   function payBadge(s) { return s ? K.badge(s, s === 'paid' ? 'ok' : s === 'void' ? '' : 'warn') : null; }
   function who(name, sub, size) { return h('div', {class: 'cell'}, K.avatar(name, size || 34), h('div', null, h('b', null, name), sub ? h('small', null, sub) : null)); }
   function load(path) { return A(path).catch(function (e) { K.fail(e); throw e; }); }
@@ -92,17 +92,22 @@
       var a = all.filter(function (x) { return x.id === id; })[0]; if (!a) return;
       var live = a.status === 'booked', past = new Date(a.slot_time.replace(' ', 'T')) < new Date();
       var acts = [];
-      if (live && past) acts.push(K.btn('Mark as done', 'primary', function () { act('done', {id: id}, 'Visit marked as done'); }, 'check'));
+      if (live && past) {
+        acts.push(K.btn('Mark as done', 'primary', function () { act('done', {id: id}, 'Visit marked as done'); }, 'check'));
+        acts.push(K.btn('No-show', 'danger', function () { m.close(); noShow(a); }, 'x'));
+      }
       if (live && !past) {
         acts.push(K.btn('Reschedule', 'soft', function () { m.close(); reschedule(a); }, 'clock'));
-        acts.push(K.btn('Cancel visit', 'danger', function () { act('cancel', {id: id}, 'Visit cancelled'); }, 'x'));
+        acts.push(K.btn('Cancel visit', 'danger', function () { m.close(); cancelVisit(a); }, 'x'));
       }
+      acts.push(K.btn('Print slip', 'soft', function () { slip(a); }, 'printer'));
       acts.push(K.btn('Patient file', 'ghost', function () { m.close(); go('patients/' + a.patient_id); }, 'file'));
       var m = K.modal('Appointment #' + a.id, h('div', {class: 'stack'},
         who(a.patient, a.phone, 44),
         h('div', {class: 'kv'}, h('div', null, h('small', null, 'Doctor'), h('b', null, a.doctor)), h('div', null, h('small', null, 'Specialty'), h('b', null, a.specialty)),
           h('div', null, h('small', null, 'When'), h('b', null, when(a.slot_time))), h('div', null, h('small', null, 'Status'), statusBadge(a.status)),
-          h('div', null, h('small', null, 'Invoice'), h('b', null, K.money(a.amount, 'EGP')), payBadge(a.invoice_status)))), acts);
+          h('div', null, h('small', null, 'Invoice'), h('b', null, K.money(a.amount, 'EGP')), payBadge(a.invoice_status)),
+          a.reason ? h('div', {style: {gridColumn: '1 / -1'}}, h('small', null, 'Reason'), h('b', null, a.reason)) : null)), acts);
       function act(path, body, msg) { A(path, body).then(function () { m.close(); K.toast(msg); K.refresh(); }).catch(K.fail); }
     });
   }
@@ -119,6 +124,53 @@
       K.btn('Cancel', 'ghost', function () { m.close(); }), K.btn('Move visit', 'primary', function () {
         if (!pick) { K.toast('Pick a new slot first', 'error'); return; }
         A('reschedule', {id: a.id, slot: day.value + ' ' + pick}).then(function () { m.close(); K.toast('Visit moved'); K.refresh(); }).catch(K.fail); })]);
+  }
+
+  /* ------------------------------------------- cancelling, no-show and slip */
+  function cancelVisit(a) {
+    var why = K.input({placeholder: 'Patient called, doctor away ...'});
+    var m = K.modal('Cancel visit', h('div', {class: 'stack'},
+      h('p', {class: 'muted'}, a.patient + ' with ' + a.doctor + ', ' + when(a.slot_time)),
+      K.field('Reason', why, 'Optional. Saved with the visit and shown on the appointment.')), [
+      K.btn('Keep visit', 'ghost', function () { m.close(); }),
+      K.btn('Cancel visit', 'danger', function () {
+        A('cancel', {id: a.id, reason: why.value}).then(function () { m.close(); K.toast('Visit cancelled'); K.refresh(); }).catch(K.fail);
+      })]);
+  }
+
+  var NO_SHOW_REASONS = ['Did not arrive', 'Called ahead', 'Wrong day or time', 'Other'];
+  function noShow(a) {
+    var pick = K.select(NO_SHOW_REASONS, NO_SHOW_REASONS[0]), note = K.input({placeholder: 'Anything to add? (optional)'});
+    var m = K.modal('Record a no-show', h('div', {class: 'stack'},
+      h('p', {class: 'muted'}, a.patient + ' with ' + a.doctor + ', ' + when(a.slot_time)),
+      K.field('Reason', pick, 'Saved on the appointment. A missed visit is still owed, so the invoice stays open.'),
+      K.field('Note', note)), [
+      K.btn('Back', 'ghost', function () { m.close(); }),
+      K.btn('Record no-show', 'danger', function () {
+        var reason = pick.value + (note.value.trim() ? ': ' + note.value.trim() : '');
+        A('no-show', {id: a.id, reason: reason}).then(function () { m.close(); K.toast('No-show recorded'); K.refresh(); }).catch(K.fail);
+      })]);
+  }
+
+  function slip(a) {
+    var rows = [['Patient', a.patient], ['Phone', a.phone], ['Doctor', a.doctor], ['Specialty', a.specialty],
+      ['Date', K.date(a.slot_time.slice(0, 10))], ['Time', a.slot_time.slice(11)], ['Appointment', '#' + a.id]];
+    var sheet = h('div', {class: 'slip'},
+      h('div', {class: 'slip-head'},
+        h('div', null, h('b', {class: 'slip-clinic'}, 'MediSlot'), h('small', null, 'Clinic appointment slip')),
+        h('div', {class: 'slip-when'}, K.date(a.slot_time.slice(0, 10)) + ' \u00B7 ' + a.slot_time.slice(11))),
+      h('div', {class: 'slip-rows'}, rows.map(function (r) { return h('div', null, h('small', null, r[0]), h('b', null, r[1])); })),
+      h('p', {class: 'slip-foot'}, 'Please arrive 10 minutes early and bring this slip. To change or cancel, call the clinic at least 2 hours before the visit.'));
+    var m = K.modal('Appointment slip', sheet, [
+      K.btn('Close', 'ghost', function () { m.close(); }),
+      K.btn('Print', 'primary', printSlip, 'printer')]);
+  }
+  function printSlip() {
+    document.body.classList.add('slip-open');
+    var done = function () { document.body.classList.remove('slip-open'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(function () { window.print(); }, 60);
+    setTimeout(done, 60000);
   }
 
   /* ------------------------------------------------------------ dashboard */
@@ -145,9 +197,9 @@
       right.appendChild(K.card(null, K.calendar({month: state.month, selected: state.day, marks: marks, onPick: function (iso) { state.day = iso; go('schedule'); },
         onMonth: function (dt) { state.month = K.iso(dt).slice(0, 7); K.refresh(); }})));
       right.appendChild(K.card('This week', h('div', {class: 'stack'}, K.ring(d.completion), h('p', {class: 'muted', style: {textAlign: 'center'}}, 'of this week\'s visits are finished'),
-        K.legend([{label: 'Finished', value: d.week_counts.done, color: '#16a34a'}, {label: 'Still to come', value: d.week_counts.booked, color: '#4f46e5'}, {label: 'Cancelled', value: d.week_counts.cancelled, color: '#ef4444'}]))));
+        K.legend([{label: 'Finished', value: d.week_counts.done, color: '#16a34a'}, {label: 'Still to come', value: d.week_counts.booked, color: '#4f46e5'}, {label: 'Cancelled', value: d.week_counts.cancelled, color: '#ef4444'}, {label: 'No-show', value: d.week_counts.no_show || 0, color: '#f59e0b'}]))));
       var act = h('div', null, d.activity.map(function (a) {
-        return h('div', {class: 'notif'}, h('span', {class: 'dot'}, K.icon({booked: 'calendar', paid: 'wallet', done: 'check', cancelled: 'x', rx: 'pill', waitlist: 'clock', moved: 'clock', review: 'star', patient: 'user', doctor: 'heart', vitals: 'heart', note: 'file'}[a.kind] || 'bell', 16)),
+        return h('div', {class: 'notif'}, h('span', {class: 'dot'}, K.icon({booked: 'calendar', paid: 'wallet', done: 'check', cancelled: 'x', no_show: 'alert', rx: 'pill', waitlist: 'clock', moved: 'clock', review: 'star', patient: 'user', doctor: 'heart', vitals: 'heart', note: 'file'}[a.kind] || 'bell', 16)),
           h('div', null, h('span', null, a.text), h('small', null, K.date(a.ts.replace(' ', 'T'), {weekday: 'short', hour: '2-digit', minute: '2-digit'}))));
       }));
       right.appendChild(K.card('Last notifications', act.children.length ? act : h('p', {class: 'empty'}, 'Nothing yet')));
@@ -218,7 +270,7 @@
     });
   }
   function listTab(root) {
-    var from = K.input({type: 'date', value: K.addDays(K.today(), -7)}), to = K.input({type: 'date', value: K.addDays(K.today(), 14)}), st = K.select(['all', 'booked', 'done', 'cancelled'], 'all'), box = h('div');
+    var from = K.input({type: 'date', value: K.addDays(K.today(), -7)}), to = K.input({type: 'date', value: K.addDays(K.today(), 14)}), st = K.select([['all', 'All statuses'], ['booked', 'Booked'], ['done', 'Done'], ['cancelled', 'Cancelled'], ['no_show', 'No-show']], 'all'), box = h('div');
     function draw() {
       A('appointments?start=' + from.value + '&end=' + to.value).then(function (rows) {
         rows = rows.filter(function (r) { return st.value === 'all' || r.status === st.value; }).reverse(); K.clear(box);
@@ -281,9 +333,9 @@
     if (!wk) {
       load('schedule?day=' + day).then(function (s) {
         K.clear(box);
-        var counts = {booked: 0, done: 0, cancelled: 0}; s.appointments.forEach(function (a) { counts[a.status]++; });
-        box.appendChild(h('div', {class: 'grid cols-4', style: {marginBottom: '18px'}}, K.stat('calendar', 'Booked', counts.booked, null, '#4f46e5'), K.stat('check', 'Finished', counts.done, null, '#16a34a'),
-          K.stat('x', 'Cancelled', counts.cancelled, null, '#ef4444'), K.stat('heart', 'Doctors on duty', s.doctors.filter(function (d) { return d.shift_start < '21:00'; }).length, null, '#0ea5e9')));
+        var counts = {booked: 0, done: 0, cancelled: 0, no_show: 0}; s.appointments.forEach(function (a) { counts[a.status]++; });
+        box.appendChild(h('div', {class: 'grid cols-4', style: {marginBottom: '18px', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))'}}, K.stat('calendar', 'Booked', counts.booked, null, '#4f46e5'), K.stat('check', 'Finished', counts.done, null, '#16a34a'),
+          K.stat('x', 'Cancelled', counts.cancelled, null, '#ef4444'), K.stat('alert', 'No-shows', counts.no_show || 0, null, '#f59e0b'), K.stat('heart', 'Doctors on duty', s.doctors.filter(function (d) { return d.shift_start < '21:00'; }).length, null, '#0ea5e9')));
         box.appendChild(K.card('Doctors timeline', timeline(s.doctors, s.appointments, day)));
         box.appendChild(h('div', {style: {height: '18px'}}));
         box.appendChild(K.card('All visits of the day', K.table({rows: s.appointments, pageSize: 10, empty: 'No visits on this day', onRow: function (r) { apptModal(r.id); }, cols: [
@@ -466,7 +518,7 @@
         K.card('Revenue per day (EGP)', K.line(r.revenue.map(function (x) { return {label: K.date(x.day, {day: 'numeric'}), value: x.paid}; })))));
       box.appendChild(h('div', {style: {height: '18px'}}));
       var sp = r.specialties.map(function (x, i) { return {label: x.label, value: x.value, color: COLORS[i % COLORS.length]}; });
-      var st = [{label: 'Finished', value: r.status.done, color: '#16a34a'}, {label: 'Still booked', value: r.status.booked, color: '#4f46e5'}, {label: 'Cancelled', value: r.status.cancelled, color: '#ef4444'}];
+      var st = [{label: 'Finished', value: r.status.done, color: '#16a34a'}, {label: 'Still booked', value: r.status.booked, color: '#4f46e5'}, {label: 'Cancelled', value: r.status.cancelled, color: '#ef4444'}, {label: 'No-show', value: r.status.no_show || 0, color: '#f59e0b'}];
       box.appendChild(h('div', {class: 'grid cols-3'}, K.card('Visits by specialty', h('div', null, K.donut(sp), K.legend(sp))), K.card('Visit status', h('div', null, K.donut(st), K.legend(st))),
         K.card('Busiest doctors', h('div', {class: 'list'}, r.doctor_load.slice(0, 6).map(function (d) { var max = r.doctor_load[0].value || 1; return h('div', null, h('div', {class: 'row between'}, h('b', null, d.name), h('span', null, d.value)), h('div', {class: 'progress'}, h('i', {style: {width: (d.value / max * 100) + '%'}}))); })))));
     });

@@ -65,6 +65,15 @@ class HubTestCase(unittest.TestCase):
         self.hub.cancel(appt["id"])
         self.assertEqual(self.hub.invoices()[0]["status"], "void")
 
+    def test_no_show_keeps_the_invoice_unpaid(self):
+        past = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d 10:00")
+        appt_id = self.db.add_appointment(self.doc["id"], self.pat["id"], past, "booked")
+        self.hub.store.add_invoice(appt_id, self.pat["id"], 300)
+        detail = self.hub.mark_no_show(appt_id, "Did not arrive")
+        self.assertEqual(detail["status"], "no_show")
+        self.assertEqual(detail["reason"], "Did not arrive")
+        self.assertEqual(self.hub.invoices()[0]["status"], "unpaid")
+
     def test_prescription_needs_medicine_name_and_sane_days(self):
         self.hub.add_prescription(self.pat["id"], self.doc["id"], "Amoxicillin", "500mg", 7)
         with self.assertRaises(ValidationError):

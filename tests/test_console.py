@@ -119,6 +119,37 @@ class ClinicTestCase(unittest.TestCase):
         self.assertEqual([p.name for p in self.service.find_patient("sara")], ["Sara Ali"])
         self.assertEqual([p.name for p in self.service.find_patient("0112")], ["Omar Khaled"])
 
+    def test_no_show_needs_the_slot_to_be_past(self):
+        appt = self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
+        with self.assertRaises(ValidationError) as ctx:
+            self.service.mark_no_show(appt.id, "Did not arrive")
+        self.assertEqual(ctx.exception.message,
+                         "A visit can only be marked as a no-show after its slot")
+
+    def test_no_show_needs_a_reason(self):
+        past = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d 10:00")
+        appt_id = self.db.add_appointment(self.doctor.id, self.sara.id, past, "booked")
+        with self.assertRaises(ValidationError) as ctx:
+            self.service.mark_no_show(appt_id, "x")
+        self.assertEqual(ctx.exception.message, "Write a short reason for the no-show")
+
+    def test_no_show_records_the_reason_and_frees_the_slot(self):
+        past = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d 10:00")
+        appt_id = self.db.add_appointment(self.doctor.id, self.sara.id, past, "booked")
+        self.service.mark_no_show(appt_id, "Did not arrive")
+        row = self.db.get_appointment(appt_id)
+        self.assertEqual(row["status"], "no_show")
+        self.assertEqual(row["reason"], "Did not arrive")
+        with self.assertRaises(ValidationError):
+            self.service.mark_no_show(appt_id, "Did not arrive")
+        again = self.db.add_appointment(self.doctor.id, self.omar.id, past, "booked")
+        self.assertGreater(again, 0)
+
+    def test_cancel_keeps_the_reason(self):
+        appt = self.service.book(self.doctor.id, self.sara.id, f"{self.day} 10:00")
+        self.service.cancel(appt.id, "Patient called")
+        self.assertEqual(self.db.get_appointment(appt.id)["reason"], "Patient called")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

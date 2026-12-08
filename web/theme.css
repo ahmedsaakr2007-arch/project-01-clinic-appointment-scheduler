@@ -112,3 +112,26 @@ body { background: var(--page-bg) fixed; min-height: 100vh; overflow-x: hidden; 
   .search { order: 9; flex: 1 1 100%; max-width: none; } .search kbd { display: none; }
   .top .crumb { flex: 1; }
 }
+
+/* A missed visit reads as a gap in the day rather than a visit. */
+.ev.no_show { background: #ffe9c7; color: #7a4a00; }
+.dark .ev.no_show { background: #6b4a12; color: #ffe6bf; }
+
+/* Appointment slip: a white sheet on screen, and the only thing on paper. */
+.slip { background: #fff; color: #111827; border-radius: 12px; padding: 20px 22px; }
+.slip-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #111827; padding-bottom: 10px; margin-bottom: 16px; }
+.slip-clinic { display: block; font-size: 20px; letter-spacing: -0.01em; }
+.slip-head small { color: #4b5563; font-size: 12px; }
+.slip-when { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.slip-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.slip-rows small { display: block; color: #6b7280; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.slip-rows b { font-size: 14.5px; }
+.slip-foot { margin: 18px 0 0; font-size: 12px; color: #4b5563; line-height: 1.5; }
+@media print {
+  body.slip-open .side, body.slip-open .top, body.slip-open .main, body.slip-open #toasts { display: none !important; }
+  body.slip-open .backdrop { position: static; background: #fff; padding: 0; display: block; }
+  body.slip-open .modal { box-shadow: none; border: 0; max-width: none; width: auto; }
+  body.slip-open .modal-head, body.slip-open .modal-actions { display: none !important; }
+  body.slip-open .modal-body { padding: 0; }
+  .slip { border: 0; padding: 0; }
+}
