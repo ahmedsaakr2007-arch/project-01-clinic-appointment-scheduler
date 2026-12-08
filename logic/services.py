@@ -117,9 +117,11 @@ class AppointmentService:
             raise
         return appointment
 
-    def cancel(self, appointment_id: int, now: datetime | None = None) -> Appointment | None:
+    def cancel(self, appointment_id: int, reason: str = "",
+               now: datetime | None = None) -> Appointment | None:
         """Cancel a visit at least 2 hours before it starts (R3).
 
+        The optional reason is stored on the appointment so the desk can see why.
         Bonus: if somebody is on the waiting list for that slot, the first
         waiter is booked into it automatically and returned.
         """
@@ -130,12 +132,14 @@ class AppointmentService:
         appointment = Appointment.from_row(row)
         if appointment.status == "cancelled":
             raise ValidationError("This visit is already cancelled", "R3")
+        if appointment.status == "no_show":
+            raise ValidationError("This visit was recorded as a no-show", "R3")
         if appointment.status == "done":
             raise ValidationError("A finished visit cannot be cancelled", "R3")
         if appointment.slot_datetime - now < CANCEL_WINDOW:
             raise ValidationError("Cancelling needs at least 2 hours notice", "R3")
 
-        self.db.set_appointment_status(appointment_id, "cancelled")
+        self.db.set_appointment_status(appointment_id, "cancelled", (reason or "").strip())
 
         waiter = self.db.first_waiter(appointment.doctor_id, appointment.slot_time)
         if waiter is None:
@@ -157,6 +161,27 @@ class AppointmentService:
             raise ValidationError("Visit has not happened yet", "R8")
         self.db.set_appointment_status(appointment_id, "done")
         appointment.status = "done"
+        return appointment
+
+    def mark_no_show(self, appointment_id: int, reason: str,
+                     now: datetime | None = None) -> Appointment:
+        """R9: a missed visit is recorded after its slot, with the reason why."""
+        now = now or datetime.now()
+        row = self.db.get_appointment(appointment_id)
+        if row is None:
+            raise ValidationError("That appointment does not exist", "lookup")
+        appointment = Appointment.from_row(row)
+        if appointment.status == "no_show":
+            raise ValidationError("This visit is already recorded as a no-show", "R9")
+        if appointment.status != "booked":
+            raise ValidationError("Only a booked visit can be marked as a no-show", "R9")
+        if appointment.slot_datetime > now:
+            raise ValidationError("A visit can only be marked as a no-show after its slot", "R9")
+        text = (reason or "").strip()
+        if len(text) < 3:
+            raise ValidationError("Write a short reason for the no-show", "R9")
+        self.db.set_appointment_status(appointment_id, "no_show", text)
+        appointment.status = "no_show"
         return appointment
 
     def join_waiting_list(self, doctor_id: int, patient_id: int, slot_time: str) -> None:
@@ -192,7 +217,8 @@ class AppointmentService:
         booked = self.db.count_day(doctor_id, day, ("booked",))
         done = self.db.count_day(doctor_id, day, ("done",))
         cancelled = self.db.count_day(doctor_id, day, ("cancelled",))
-        return {"booked": booked, "done": done, "cancelled": cancelled,
+        no_show = self.db.count_day(doctor_id, day, ("no_show",))
+        return {"booked": booked, "done": done, "cancelled": cancelled, "no_show": no_show,
                 "free": len(self.free_slots(doctor_id, day))}
 
     def export_day_csv(self, doctor_id: int, day: str,

@@ -107,14 +107,15 @@ class ClinicHub:
         self.store.log("booked", f"{patient.name} booked {doctor.name} on {slot_time}", patient_id, doctor_id)
         return self.store.appointment_detail(appointment.id) or {}
 
-    def cancel(self, appointment_id: int, now: datetime | None = None) -> dict:
+    def cancel(self, appointment_id: int, reason: str = "", now: datetime | None = None) -> dict:
         before = self.store.appointment_detail(appointment_id)
-        moved = self.core.cancel(appointment_id, now=now)
+        moved = self.core.cancel(appointment_id, reason, now=now)
         invoice = self.store.invoice_for(appointment_id)
         if invoice and invoice["status"] == "unpaid":
             self.store.set_invoice(invoice["id"], "void")
         if before:
-            self.store.log("cancelled", f"{before['patient']} cancelled the visit on {before['slot_time']}",
+            why = f" - {reason.strip()}" if (reason or "").strip() else ""
+            self.store.log("cancelled", f"{before['patient']} cancelled the visit on {before['slot_time']}{why}",
                            before["patient_id"], before["doctor_id"])
         refilled = None
         if moved is not None:
@@ -131,6 +132,16 @@ class ClinicHub:
         detail = self.store.appointment_detail(appointment_id) or {}
         if detail:
             self.store.log("done", f"Visit finished: {detail['patient']} with {detail['doctor']}",
+                           detail["patient_id"], detail["doctor_id"])
+        return detail
+
+    def mark_no_show(self, appointment_id: int, reason: str = "", now: datetime | None = None) -> dict:
+        self.core.mark_no_show(appointment_id, reason, now=now)
+        detail = self.store.appointment_detail(appointment_id) or {}
+        # A missed visit is still owed, so the invoice stays open. Only a
+        # cancellation inside the notice window voids it.
+        if detail:
+            self.store.log("no_show", f"No-show: {detail['patient']} missed the visit with {detail['doctor']} - {detail['reason']}",
                            detail["patient_id"], detail["doctor_id"])
         return detail
 
@@ -296,7 +307,7 @@ class ClinicHub:
             "today": today,
             "stats": {
                 "patients": len(self.db.list_patients()),
-                "appointments_today": sum(1 for r in today_rows if r["status"] != "cancelled"),
+                "appointments_today": sum(1 for r in today_rows if r["status"] not in ("cancelled", "no_show")),
                 "done_month": self.store.status_counts(month_start, today)["done"],
                 "revenue_month": sum(i["amount"] for i in month_inv),
                 "unpaid": sum(i["amount"] for i in invoices if i["status"] == "unpaid" and i["slot_time"] <= now.strftime("%Y-%m-%d %H:%M")),

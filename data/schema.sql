@@ -54,14 +54,15 @@ CREATE TABLE appointments (
     patient_id  INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
     slot_time   TEXT    NOT NULL,           -- 'YYYY-MM-DD HH:MM'
     status      TEXT    NOT NULL DEFAULT 'booked'
-                CHECK (status IN ('booked', 'done', 'cancelled')),
+                CHECK (status IN ('booked', 'done', 'cancelled', 'no_show')),
+    reason      TEXT    NOT NULL DEFAULT '', -- why the visit was cancelled or missed
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
 -- R1: the same doctor can never hold two live appointments in the same slot.
--- A cancelled row is kept for the patient history, so the uniqueness is
+-- A cancelled or missed row is kept for the patient history, so the uniqueness is
 -- enforced by a partial index instead of a plain UNIQUE column pair: once a
--- visit is cancelled the slot becomes bookable again.
+-- visit is cancelled or marked as a no-show the slot becomes bookable again.
 CREATE UNIQUE INDEX ux_appointment_slot
     ON appointments (doctor_id, slot_time)
     WHERE status IN ('booked', 'done');
