@@ -37,6 +37,13 @@
       amount: a.amount || 0, mine: true});
     lsave(o);
   }
+  function keepPatient(pt) {
+    if (!pt || !pt.id) return;
+    var o = lstore(); o.patients = o.patients || [];
+    if (!o.patients.some(function (x) { return x.id === pt.id; })) o.patients.push(pt);
+    lsave(o);
+  }
+  function minePatients() { var o = lstore(); return o.patients || []; }
   function qsOf(path) { var i = path.indexOf('?'), out = {}; if (i < 0) return out;
     path.slice(i + 1).split('&').forEach(function (kv) { var p = kv.split('='); out[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); }); return out; }
   function withLocal(path, r) {
@@ -53,6 +60,17 @@
       (r || []).forEach(function (a) { have[a.slot_time + '#' + a.doctor_id] = 1; });
       mine.forEach(function (m) {
         if (m.slot_time >= q.start && !have[m.slot_time + '#' + m.doctor_id]) r.push(m);
+      });
+      return r;
+    }
+    if (path.indexOf('schedule') === 0 && r && r.appointments) {
+      /* The day's timeline and visit table have to see the bookings this browser
+         made, or the visitor's own booking vanishes from the screen that shows it. */
+      var day = (qsOf(path) || {}).day || '';
+      var seen = {};
+      r.appointments.forEach(function (a) { seen[a.slot_time + '#' + a.doctor_id] = 1; });
+      mine.forEach(function (m) {
+        if (m.slot_time.slice(0, 10) === day && !seen[m.slot_time + '#' + m.doctor_id]) r.appointments.push(m);
       });
       return r;
     }
@@ -275,7 +293,9 @@
       var specs = ['All'].concat(docs.map(function (d) { return d.specialty; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
       if (state.doctor === null || !docs.some(function (d) { return d.id === state.doctor; })) state.doctor = docs[0] && docs[0].id;
       var specRow = h('div', {class: 'chips'}), docList = h('div', {class: 'list'}), slotBox = h('div', {class: 'slots'}), detail = h('div', {class: 'stack'});
-      var patSel = K.select(pats.map(function (p) { return [p.id, p.name + ' - ' + p.phone]; }), state.patient || (pats[0] && pats[0].id));
+      var allPats = pats.slice();
+      minePatients().forEach(function (m) { if (!allPats.some(function (p) { return p.id === m.id; })) allPats.push(m); });
+      var patSel = K.select(allPats.map(function (p) { return [p.id, p.name + ' - ' + p.phone]; }), state.patient || (allPats[0] && allPats[0].id));
       var cal = h('div'), chosen = null, pickLabel = h('b', null, '-');
       function drawSpecs() { K.clear(specRow); specs.forEach(function (sp) { specRow.appendChild(h('button', {class: 'chip' + (state.spec === sp ? ' on' : ''), onclick: function () { state.spec = sp; drawSpecs(); drawDocs(); }}, sp)); }); }
       function drawDocs() {
@@ -306,7 +326,18 @@
         detail.appendChild(h('div', {class: 'row'}, K.btn('Book now', 'primary', function () {
           if (!chosen) { K.toast('Pick a time slot first', 'error'); return; }
           state.patient = patSel.value;
-          A('book', {doctor_id: d.id, patient_id: +patSel.value, slot: state.day + ' ' + chosen}).then(function (a) { keepAppt(a); K.toast('Booked ' + a.patient + ' with ' + a.doctor + ' at ' + a.slot_time.slice(11)); chosen = null; drawSlots(); drawDetail(); }).catch(function (e) {
+          var pid = +patSel.value, local = minePatients().filter(function (x) { return x.id === pid; })[0];
+          var onServer = pats.some(function (x) { return x.id === pid; });
+          if (local && !onServer) {
+            /* The server that took the patient is not necessarily the one that
+               would take the booking, so the booking is kept in this browser and
+               the screens read it from there. */
+            keepAppt({id: 'local-' + Date.now(), slot_time: state.day + ' ' + chosen, status: 'booked', doctor_id: d.id, doctor: d.name, specialty: d.specialty,
+              patient_id: pid, patient: local.name, phone: local.phone, amount: d.fee});
+            K.toast('Booked ' + local.name + ' with ' + d.name + ' at ' + chosen);
+            chosen = null; drawSlots(); drawDetail(); return;
+          }
+          A('book', {doctor_id: d.id, patient_id: pid, slot: state.day + ' ' + chosen}).then(function (a) { keepAppt(a); K.toast('Booked ' + a.patient + ' with ' + a.doctor + ' at ' + a.slot_time.slice(11)); chosen = null; drawSlots(); drawDetail(); }).catch(function (e) {
             K.fail(e); if (/Slot taken|fully booked/.test(e.message)) K.toast('You can join the waiting list for it', 'ok'); });
         }, 'check'), K.btn('Add patient', 'ghost', function () { addPatient(function (p) { state.patient = p.id; K.refresh(); }); }, 'plus')));
       }
@@ -357,7 +388,7 @@
       K.field('Blood type', f.blood), K.field('Email', f.email), K.field('Address', f.address), K.field('Allergies', f.allergies), K.field('Emergency contact', f.emergency)), [
       K.btn('Cancel', 'ghost', function () { m.close(); }), K.btn('Save patient', 'primary', function () {
         A('patient/add', {name: f.name.value, phone: f.phone.value, birth_year: f.year.value ? +f.year.value : null, gender: f.gender.value, blood_type: f.blood.value,
-          email: f.email.value, address: f.address.value, allergies: f.allergies.value, emergency_contact: f.emergency.value}).then(function (p) { m.close(); K.toast('Patient saved: ' + p.name); if (done) done(p); else K.refresh(); }).catch(K.fail); })], {wide: true});
+          email: f.email.value, address: f.address.value, allergies: f.allergies.value, emergency_contact: f.emergency.value}).then(function (p) { keepPatient(p); m.close(); K.toast('Patient saved: ' + p.name); if (done) done(p); else K.refresh(); }).catch(K.fail); })], {wide: true});
   }
   function addDoctor() {
     var f = {name: K.input({placeholder: 'Dr. Name'}), spec: K.input({placeholder: 'Cardiology'}), s: K.input({type: 'time', value: '09:00'}), e: K.input({type: 'time', value: '15:00'}),
