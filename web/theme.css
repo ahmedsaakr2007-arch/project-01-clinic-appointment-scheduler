@@ -105,7 +105,7 @@
 html { background: var(--page-solid); }
 body { background: var(--page-bg) fixed; min-height: 100vh; overflow-x: hidden; }
 .dark body, body.dark { background: var(--page-bg) fixed; }
-@media (max-width: 900px) { .shell, .panel { max-width: 100vw; overflow-x: clip; } }
+@media (max-width: 900px) { .shell, .panel { max-width: 100vw; } }
 @media (max-width: 900px) {
   .top { flex-wrap: wrap; gap: 10px; }
   .top .sp { display: none; }
@@ -134,4 +134,24 @@ body { background: var(--page-bg) fixed; min-height: 100vh; overflow-x: hidden; 
   body.slip-open .modal-head, body.slip-open .modal-actions { display: none !important; }
   body.slip-open .modal-body { padding: 0; }
   .slip { border: 0; padding: 0; }
+}
+
+/* Phone (390 and down): strips either fit the screen or scroll inside their own
+   card. Nothing is hidden by clipping the page. */
+@media (max-width: 600px) {
+  .side { overflow-x: visible; }
+  .nav { gap: 2px; width: 100%; }
+  .nav a { min-width: 0; flex: 1 1 0; padding-inline: 2px; justify-content: center; }
+  .nav a span { display: none; }
+  .tabs { flex-wrap: wrap; overflow-x: visible; }
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { gap: 9px; padding: 8px 2px; min-width: 0; }
+  .stat-ico { width: 34px; height: 34px; border-radius: 11px; }
+  .stat > div { min-width: 0; }
+  .stat b { font-size: 20px; line-height: 1.15; }
+  .stat small { font-size: 11.5px; }
+  .page-title { gap: 10px; }
+  .page-title > .row { flex-wrap: wrap; }
+  .tbl-scroll { -webkit-overflow-scrolling: touch; }
+  .main > *, .card, .tbl, .tbl-scroll, .grid > * { min-width: 0; }
 }
