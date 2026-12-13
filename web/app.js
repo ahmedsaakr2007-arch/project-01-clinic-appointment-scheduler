@@ -155,7 +155,7 @@
 
   /* ---------------------------------------------------- appointment modal */
   function apptModal(id) {
-    A('appointments?start=2000-01-01&end=2100-01-01').then(function (all) {
+    load('appointments?start=2000-01-01&end=2100-01-01').then(function (all) {
       var a = all.filter(function (x) { return x.id === id; })[0]; if (!a) return;
       var live = a.status === 'booked', past = new Date(a.slot_time.replace(' ', 'T')) < new Date();
       var acts = [];
@@ -181,7 +181,7 @@
   function reschedule(a) {
     var day = K.input({type: 'date', value: a.slot_time.slice(0, 10), min: K.today()}), slots = h('div', {class: 'slots'}), pick = null;
     function draw() {
-      A('slots?doctor_id=' + a.doctor_id + '&day=' + day.value).then(function (list) {
+      load('slots?doctor_id=' + a.doctor_id + '&day=' + day.value).then(function (list) {
         K.clear(slots); pick = null;
         list.forEach(function (s) { var b = h('button', {class: 'slot', type: 'button', disabled: s.state !== 'free', onclick: function () { K.$$('.slot', slots).forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); pick = s.time; }}, s.time); slots.appendChild(b); });
       }).catch(K.fail);
@@ -309,7 +309,7 @@
       }
       function drawSlots() {
         var d = docs.filter(function (x) { return x.id === state.doctor; })[0]; K.clear(slotBox); if (!d) return;
-        A('slots?doctor_id=' + d.id + '&day=' + state.day).then(function (list) {
+        load('slots?doctor_id=' + d.id + '&day=' + state.day).then(function (list) {
           K.clear(slotBox);
           list.forEach(function (s) { var b = h('button', {type: 'button', class: 'slot' + (chosen === s.time ? ' on' : ''), disabled: s.state !== 'free', title: s.state, onclick: function () { chosen = s.time; drawSlots(); drawDetail(); }}, s.time); slotBox.appendChild(b); });
           if (!list.length) slotBox.appendChild(h('p', {class: 'empty'}, 'No slots'));
@@ -352,7 +352,7 @@
   function listTab(root) {
     var from = K.input({type: 'date', value: K.addDays(K.today(), -7)}), to = K.input({type: 'date', value: K.addDays(K.today(), 14)}), st = K.select([['all', 'All statuses'], ['booked', 'Booked'], ['done', 'Done'], ['cancelled', 'Cancelled'], ['no_show', 'No-show']], 'all'), box = h('div');
     function draw() {
-      A('appointments?start=' + from.value + '&end=' + to.value).then(function (rows) {
+      load('appointments?start=' + from.value + '&end=' + to.value).then(function (rows) {
         rows = rows.filter(function (r) { return st.value === 'all' || r.status === st.value; }).reverse(); K.clear(box);
         box.appendChild(K.table({search: true, pageSize: 12, rows: rows, empty: 'No appointments in this range', onRow: function (r) { apptModal(r.id); }, cols: [
           {key: 'id', label: '#'}, {key: 'patient', label: 'Patient', render: function (r) { return who(r.patient, r.phone, 30); }}, {key: 'doctor', label: 'Doctor'},
