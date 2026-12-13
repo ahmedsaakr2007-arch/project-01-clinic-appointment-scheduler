@@ -148,4 +148,7 @@ tr.click:hover td { background: var(--head); }
 
 @media (max-width: 1100px) { .cols-main, .cols-3, .cols-4, .cols-5 { grid-template-columns: minmax(0, 1fr); } .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .cols-2, .cols-4, .cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols-3 { grid-template-columns: minmax(0, 1fr); } }
+/* Sentences need the width of the phone: a rules list or a shortcut row in half of
+   a 390 screen clips. Cards that hold one figure can stay side by side. */
+@media (max-width: 720px) { .cols-2.one-col { grid-template-columns: minmax(0, 1fr); } }
 @media print { .side, .top, .no-print, #toasts { display: none !important; } body { background: #fff; } }
