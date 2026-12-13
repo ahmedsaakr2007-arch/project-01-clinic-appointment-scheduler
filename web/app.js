@@ -19,7 +19,56 @@
   function statusBadge(s) { return K.badge(s === 'no_show' ? 'No-show' : s, s === 'done' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'no_show' ? 'warn' : 'info'); }
   function payBadge(s) { return s ? K.badge(s, s === 'paid' ? 'ok' : s === 'void' ? '' : 'warn') : null; }
   function who(name, sub, size) { return h('div', {class: 'cell'}, K.avatar(name, size || 34), h('div', null, h('b', null, name), sub ? h('small', null, sub) : null)); }
-  function load(path) { return A(path).catch(function (e) { K.fail(e); throw e; }); }
+  /* ---- what this visitor booked, kept in this browser ----
+     Vercel runs several instances of this demo and each has its own copy of the
+     seed, so a booking written by one request can be missing from the next.
+     The browser keeps the visitor's own bookings and every screen reads through
+     withLocal() below, so no two screens can disagree about a slot. */
+  var LKEY = 'ms_local_v1';
+  function lstore() { try { return JSON.parse(localStorage.getItem(LKEY) || '{}'); } catch (e) { return {appts: []}; } }
+  function lsave(o) { try { localStorage.setItem(LKEY, JSON.stringify(o)); } catch (e) {} }
+  function mineAppts() { var o = lstore(); return o.appts || []; }
+  function keepAppt(a) {
+    if (!a || !a.slot_time) return;
+    var o = lstore(); o.appts = o.appts || [];
+    var same = o.appts.filter(function (x) { return x.slot_time === a.slot_time && x.doctor_id === a.doctor_id; })[0];
+    if (!same) o.appts.push({id: a.id, slot_time: a.slot_time, status: a.status || 'booked', doctor_id: a.doctor_id, doctor: a.doctor,
+      specialty: a.specialty, patient_id: a.patient_id, patient: a.patient, phone: a.phone, invoice_status: a.invoice_status || 'unpaid',
+      amount: a.amount || 0, mine: true});
+    lsave(o);
+  }
+  function qsOf(path) { var i = path.indexOf('?'), out = {}; if (i < 0) return out;
+    path.slice(i + 1).split('&').forEach(function (kv) { var p = kv.split('='); out[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); }); return out; }
+  function withLocal(path, r) {
+    var mine = mineAppts(); if (!mine.length) return r;
+    var q = qsOf(path);
+    if (path.indexOf('slots') === 0) {
+      (r || []).forEach(function (sl) {
+        if (mine.some(function (m) { return m.status === 'booked' && String(m.doctor_id) === String(q.doctor_id) && m.slot_time === q.day + ' ' + sl.time; })) sl.state = 'booked';
+      });
+      return r;
+    }
+    if (path.indexOf('appointments') === 0) {
+      var have = {};
+      (r || []).forEach(function (a) { have[a.slot_time + '#' + a.doctor_id] = 1; });
+      mine.forEach(function (m) {
+        if (m.slot_time >= q.start && !have[m.slot_time + '#' + m.doctor_id]) r.push(m);
+      });
+      return r;
+    }
+    if (path.indexOf('dashboard') === 0 && r && r.stats) {
+      var today = r.today || K.today();
+      var extra = mine.filter(function (m) { return m.status === 'booked' && m.slot_time.slice(0, 10) === today; }).length;
+      if (extra) { r.stats.appointments_today = Math.max(r.stats.appointments_today, extra); }
+      if (r.today_rows) {
+        var hv = {}; r.today_rows.forEach(function (a) { hv[a.slot_time + '#' + a.doctor_id] = 1; });
+        mine.forEach(function (m) { if (m.slot_time.slice(0, 10) === today && !hv[m.slot_time + '#' + m.doctor_id]) r.today_rows.push(m); });
+      }
+      return r;
+    }
+    return r;
+  }
+  function load(path) { return A(path).then(function (r) { return withLocal(path, r); }).catch(function (e) { K.fail(e); throw e; }); }
   function title(t, sub, actions) { return h('div', {class: 'page-title'}, h('div', null, h('h2', null, t), sub ? h('p', null, sub) : null), actions ? h('div', {class: 'row'}, actions) : null); }
   function greeting() { var hr = new Date().getHours(); return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; }
 
@@ -257,7 +306,7 @@
         detail.appendChild(h('div', {class: 'row'}, K.btn('Book now', 'primary', function () {
           if (!chosen) { K.toast('Pick a time slot first', 'error'); return; }
           state.patient = patSel.value;
-          A('book', {doctor_id: d.id, patient_id: +patSel.value, slot: state.day + ' ' + chosen}).then(function (a) { K.toast('Booked ' + a.patient + ' with ' + a.doctor + ' at ' + a.slot_time.slice(11)); chosen = null; drawSlots(); drawDetail(); }).catch(function (e) {
+          A('book', {doctor_id: d.id, patient_id: +patSel.value, slot: state.day + ' ' + chosen}).then(function (a) { keepAppt(a); K.toast('Booked ' + a.patient + ' with ' + a.doctor + ' at ' + a.slot_time.slice(11)); chosen = null; drawSlots(); drawDetail(); }).catch(function (e) {
             K.fail(e); if (/Slot taken|fully booked/.test(e.message)) K.toast('You can join the waiting list for it', 'ok'); });
         }, 'check'), K.btn('Add patient', 'ghost', function () { addPatient(function (p) { state.patient = p.id; K.refresh(); }); }, 'plus')));
       }
@@ -531,7 +580,7 @@
     sel.addEventListener('change', function () { K.theme(sel.value); });
     root.appendChild(h('div', {class: 'grid cols-2'}, K.card('Appearance', h('div', {class: 'stack'}, K.field('Theme', sel), K.field('Language', K.langPicker()))),
       K.card('Shortcuts', h('div', {class: 'list'}, h('div', {class: 'item'}, h('kbd', null, 'Ctrl K'), h('span', null, 'Search patients, doctors and pages')), h('div', {class: 'item'}, h('kbd', null, 'Esc'), h('span', null, 'Close any window')))),
-      K.card('Business rules', h('ul', {class: 'muted'}, ['A doctor can never be double-booked (R1)', 'Visits only inside the doctor shift, 30 minutes each (R2, R5)', 'Cancel or move a visit at least 2 hours ahead (R3, R13)',
+      K.card('Business rules', h('ul', {class: 'muted'}, ['A doctor can never be double-booked (R1). In this demo the slot is held in your browser, so it stays taken for you on this device; the real system checks it on the server for everyone.', 'Visits only inside the doctor shift, 30 minutes each (R2, R5)', 'Cancel or move a visit at least 2 hours ahead (R3, R13)',
         'One visit per patient per day, at most 16 per doctor per day (R4, R6)', 'Phone numbers have 11 digits and are unique (R7)', 'Notes and prescriptions only after the visit has started (R8, R10)',
         'Invoices are paid once, by cash, card or insurance (R9)', 'Vital signs must be plausible (R11)', 'Only patients with a finished visit can review a doctor (R12)'].map(function (t) { return h('li', null, t); })))));
   }
