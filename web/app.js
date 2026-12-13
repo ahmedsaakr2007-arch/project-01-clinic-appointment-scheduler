@@ -32,10 +32,25 @@
     if (!a || !a.slot_time) return;
     var o = lstore(); o.appts = o.appts || [];
     var same = o.appts.filter(function (x) { return x.slot_time === a.slot_time && x.doctor_id === a.doctor_id; })[0];
-    if (!same) o.appts.push({id: a.id, slot_time: a.slot_time, status: a.status || 'booked', doctor_id: a.doctor_id, doctor: a.doctor,
-      specialty: a.specialty, patient_id: a.patient_id, patient: a.patient, phone: a.phone, invoice_status: a.invoice_status || 'unpaid',
-      amount: a.amount || 0, mine: true});
+    if (!same) {
+      var rec = {id: a.id, slot_time: a.slot_time, status: a.status || 'booked', doctor_id: a.doctor_id, doctor: a.doctor,
+        specialty: a.specialty, patient_id: a.patient_id, patient: a.patient, phone: a.phone, invoice_status: a.invoice_status || 'unpaid',
+        amount: a.amount || 0, mine: true};
+      /* A booking this browser is holding gets a short reference in the same shape
+         as the clinic's own numbers, so the table reads as one table instead of
+         showing an internal id among the real ones. */
+      if (String(rec.id).indexOf('local-') === 0) { o.seq = (o.seq || 0) + 1; rec.ref = 'L-' + ('00' + o.seq).slice(-3); }
+      o.appts.push(rec);
+    }
     lsave(o);
+  }
+  function refOf(r) {
+    if (!r) return '';
+    if (r.ref) return r.ref;
+    /* A booking kept by an older copy of this page has no stored reference, so
+       derive a short one from its id rather than showing the whole internal id. */
+    if (String(r.id).indexOf('local-') === 0) return 'L-' + String(r.id).slice(-3);
+    return r.id;
   }
   function keepPatient(pt) {
     if (!pt || !pt.id) return;
@@ -169,7 +184,7 @@
       }
       acts.push(K.btn('Print slip', 'soft', function () { slip(a); }, 'printer'));
       acts.push(K.btn('Patient file', 'ghost', function () { m.close(); go('patients/' + a.patient_id); }, 'file'));
-      var m = K.modal('Appointment #' + a.id, h('div', {class: 'stack'},
+      var m = K.modal('Appointment #' + refOf(a), h('div', {class: 'stack'},
         who(a.patient, a.phone, 44),
         h('div', {class: 'kv'}, h('div', null, h('small', null, 'Doctor'), h('b', null, a.doctor)), h('div', null, h('small', null, 'Specialty'), h('b', null, a.specialty)),
           h('div', null, h('small', null, 'When'), h('b', null, when(a.slot_time))), h('div', null, h('small', null, 'Status'), statusBadge(a.status)),
@@ -221,7 +236,7 @@
 
   function slip(a) {
     var rows = [['Patient', a.patient], ['Phone', a.phone], ['Doctor', a.doctor], ['Specialty', a.specialty],
-      ['Date', K.date(a.slot_time.slice(0, 10))], ['Time', a.slot_time.slice(11)], ['Appointment', '#' + a.id]];
+      ['Date', K.date(a.slot_time.slice(0, 10))], ['Time', a.slot_time.slice(11)], ['Appointment', '#' + refOf(a)]];
     var sheet = h('div', {class: 'slip'},
       h('div', {class: 'slip-head'},
         h('div', null, h('b', {class: 'slip-clinic'}, 'MediSlot'), h('small', null, 'Clinic appointment slip')),
@@ -355,7 +370,7 @@
       load('appointments?start=' + from.value + '&end=' + to.value).then(function (rows) {
         rows = rows.filter(function (r) { return st.value === 'all' || r.status === st.value; }).reverse(); K.clear(box);
         box.appendChild(K.table({search: true, pageSize: 12, rows: rows, empty: 'No appointments in this range', onRow: function (r) { apptModal(r.id); }, cols: [
-          {key: 'id', label: '#'}, {key: 'patient', label: 'Patient', render: function (r) { return who(r.patient, r.phone, 30); }}, {key: 'doctor', label: 'Doctor'},
+          {key: 'ref', label: '#', render: function (r) { return refOf(r); }}, {key: 'patient', label: 'Patient', render: function (r) { return who(r.patient, r.phone, 30); }}, {key: 'doctor', label: 'Doctor'},
           {key: 'slot_time', label: 'When', render: function (r) { return when(r.slot_time); }}, {key: 'status', label: 'Status', render: function (r) { return statusBadge(r.status); }},
           {key: 'invoice_status', label: 'Invoice', render: function (r) { return payBadge(r.invoice_status); }}]}));
       }).catch(K.fail);
@@ -609,9 +624,9 @@
     root.appendChild(title('Settings', 'Language, appearance and shortcuts'));
     var mode = localStorage.getItem('app_theme') || 'system', sel = K.select([['system', 'Follow my device'], ['light', 'Light'], ['dark', 'Dark']], mode);
     sel.addEventListener('change', function () { K.theme(sel.value); });
-    root.appendChild(h('div', {class: 'grid cols-2'}, K.card('Appearance', h('div', {class: 'stack'}, K.field('Theme', sel), K.field('Language', K.langPicker()))),
+    root.appendChild(h('div', {class: 'grid cols-2 one-col'}, K.card('Appearance', h('div', {class: 'stack'}, K.field('Theme', sel), K.field('Language', K.langPicker()))),
       K.card('Shortcuts', h('div', {class: 'list'}, h('div', {class: 'item'}, h('kbd', null, 'Ctrl K'), h('span', null, 'Search patients, doctors and pages')), h('div', {class: 'item'}, h('kbd', null, 'Esc'), h('span', null, 'Close any window')))),
-      K.card('Business rules', h('ul', {class: 'muted'}, ['A doctor can never be double-booked (R1). In this demo the slot is held in your browser, so it stays taken for you on this device; the real system checks it on the server for everyone.', 'Visits only inside the doctor shift, 30 minutes each (R2, R5)', 'Cancel or move a visit at least 2 hours ahead (R3, R13)',
+      K.card('Business rules', h('ul', {class: 'muted'}, ['One doctor, one visit per slot (R1). In this demo that booking is held in your browser, so it stays taken for you on this device, and a second browser can still take the same time. The real system holds the slot on the server for everyone.', 'Visits only inside the doctor shift, 30 minutes each (R2, R5)', 'Cancel or move a visit at least 2 hours ahead (R3, R13)',
         'One visit per patient per day, at most 16 per doctor per day (R4, R6)', 'Phone numbers have 11 digits and are unique (R7)', 'Notes and prescriptions only after the visit has started (R8, R10)',
         'Invoices are paid once, by cash, card or insurance (R9)', 'Vital signs must be plausible (R11)', 'Only patients with a finished visit can review a doctor (R12)'].map(function (t) { return h('li', null, t); })))));
   }
