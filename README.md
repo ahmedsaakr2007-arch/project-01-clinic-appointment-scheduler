@@ -55,8 +55,18 @@ time. Closing the window stops the server.
 | `python app.py --check` | build everything and exit |
 
 Building the .exe with auto-py-to-exe: **One File**, **Window Based**, Script
-Location `app.py`, Additional Files `web` -> `web` and `data` -> `data`, the icon
-from the Icons folder, and in Advanced -> Hidden Imports add `webview`,
+Location `app.py`, Additional Files `web` -> `web` and `data` -> `data`, an icon of your own
+(this repository does not ship one), and in Advanced -> Hidden Imports add `webview`,
 `webview.platforms.winforms`, `webview.platforms.edgechromium`, `clr` and
 `clr_loader`. PyInstaller's bundled hooks then copy the WebView2 and .NET files
 by themselves.
+
+## Repository history
+
+A later commit in this repository, "Build from the change list", was made with a file set that left out the launcher (`app.py`), `requirements.txt`, the page in `web/`, the server and desktop modules in `ui/`, and the `__init__.py` files that let `logic/`, `ui/` and `data/` be imported, so the tree at that point could not run. Those files were restored from the earlier commit "Add README title, remove code comments"; nothing was rewritten. With them back, `python app.py --check` builds 29 actions and the test suite passes (41 tests).
+
+`docs/` and `tools/` also exist in that earlier commit and were not restored, because the app does not need them.
+
+## Licence
+
+MIT, in [LICENSE](LICENSE).
