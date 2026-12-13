@@ -63,3 +63,32 @@ before calling it done.
 ```sh
 python3 app.py --browser     # the app's own server, the app's own code
 ```
+
+## The demo database ships with the deployment
+
+The wrapper looks for `seed.db` beside the app. If it is there and the writable
+database does not exist yet, it copies it into place (a few milliseconds) instead
+of letting the app seed itself inside the first request. Seeding in the request is
+what made a cold start take 33 seconds on Vercel, and one first request returned
+504. With the bundled file the first request answers in about 0.3s.
+
+Build it with the app's own seed script, so the data is the app's own data:
+
+```sh
+python3 -c "import sys; sys.path.insert(0, '.'); from data.seed import seed; seed('seed.db')"
+```
+
+Rebuild it at every deploy if the sample data is date-relative, otherwise the
+demo opens on the dates from the day it was built.
+
+## `vercel link` can attach you to the wrong project
+
+`npx vercel link --yes --project medislot-demo` created (or attached to) a
+project called `medislot` instead, and a `--prod` deploy then moved nothing: the
+public URL kept serving the old build. Link by project id when the name is
+ambiguous, and check `.vercel/project.json` says `"projectName": "medislot-demo"`
+before deploying:
+
+```sh
+npx vercel@latest link --yes --project prj_N5JXuagyXAS2GXA7lkSpH7CeeANv
+```
