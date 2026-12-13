@@ -28,7 +28,7 @@
     var side = $('#side');
     side.appendChild(h('div', {class: 'brand', title: 'MediSlot'}, K.icon('plus', 24)));
     var nav = h('nav', {class: 'nav', 'aria-label': 'Main'});
-    NAV.forEach(function (n) { nav.appendChild(h('a', {href: '#/' + n[0], 'data-page': n[0]}, K.icon(n[1], 22), h('span', null, n[2]))); });
+    NAV.forEach(function (n) { nav.appendChild(h('a', {href: '#/' + n[0], 'data-page': n[0], title: n[2], 'aria-label': n[2]}, K.icon(n[1], 22), h('span', null, n[2]))); });
     side.appendChild(nav);
     side.appendChild(h('div', {class: 'side-foot'}, K.themeButton()));
     var open = K.palette(NAV.map(function (n) { return {label: n[2], icon: n[1], hint: 'Page', run: function () { go(n[0]); }}; })
@@ -334,7 +334,7 @@
       load('schedule?day=' + day).then(function (s) {
         K.clear(box);
         var counts = {booked: 0, done: 0, cancelled: 0, no_show: 0}; s.appointments.forEach(function (a) { counts[a.status]++; });
-        box.appendChild(h('div', {class: 'grid cols-4', style: {marginBottom: '18px', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))'}}, K.stat('calendar', 'Booked', counts.booked, null, '#4f46e5'), K.stat('check', 'Finished', counts.done, null, '#16a34a'),
+        box.appendChild(h('div', {class: 'grid cols-5', style: {marginBottom: '18px'}}, K.stat('calendar', 'Booked', counts.booked, null, '#4f46e5'), K.stat('check', 'Finished', counts.done, null, '#16a34a'),
           K.stat('x', 'Cancelled', counts.cancelled, null, '#ef4444'), K.stat('alert', 'No-shows', counts.no_show || 0, null, '#f59e0b'), K.stat('heart', 'Doctors on duty', s.doctors.filter(function (d) { return d.shift_start < '21:00'; }).length, null, '#0ea5e9')));
         box.appendChild(K.card('Doctors timeline', timeline(s.doctors, s.appointments, day)));
         box.appendChild(h('div', {style: {height: '18px'}}));
