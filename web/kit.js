@@ -281,6 +281,7 @@
   K.table = function (o) {   /* o: {cols:[{key,label,render?,sort?,align?}], rows, empty, pageSize, onRow, search} */
     var state = {sort: null, dir: 1, page: 0, q: ''}, size = o.pageSize || 8;
     var wrap = h('div', {class: 'tbl'}), body = h('div');
+    wrap.appendChild(h('p', {class: 'tbl-hint'}, 'Swipe the table sideways for the rest of the columns.'));
     if (o.search) wrap.appendChild(h('div', {class: 'tbl-tools'}, K.icon('search', 16), h('input', {type: 'search', placeholder: 'Search', 'aria-label': 'Search', oninput: function (e) { state.q = e.target.value.toLowerCase(); state.page = 0; draw(); }})));
     wrap.appendChild(body);
     function draw() {
