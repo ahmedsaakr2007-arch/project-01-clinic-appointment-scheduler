@@ -66,7 +66,3 @@ by themselves.
 A later commit in this repository, "Build from the change list", was made with a file set that left out the launcher (`app.py`), `requirements.txt`, the page in `web/`, the server and desktop modules in `ui/`, and the `__init__.py` files that let `logic/`, `ui/` and `data/` be imported, so the tree at that point could not run. Those files were restored from the earlier commit "Add README title, remove code comments"; nothing was rewritten. With them back, `python app.py --check` builds 29 actions and the test suite passes (41 tests).
 
 `docs/` and `tools/` also exist in that earlier commit and were not restored, because the app does not need them.
-
-## Licence
-
-MIT, in [LICENSE](LICENSE).
