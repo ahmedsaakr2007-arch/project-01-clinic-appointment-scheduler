@@ -1,5 +1,14 @@
 # MediSlot - Clinic Appointment Scheduler
 
+## Hosted demo
+Live at https://medislot-demo-tan.vercel.app/ - no install.
+The hosted demo seeds its database per instance, so it shows the screens with made-up
+data and keeps your own choices in your browser.
+Some write steps are turned off there (real payments, and the patient booking portal);
+they work in the local build below.
+Running it locally gives the desktop window and a real SQLite file in the project folder.
+Every name, record and price in the demo is invented.
+
 Python desktop app for clinic front desks: patient records, doctor schedules, appointments, billing and reports.
 
 ## Run
