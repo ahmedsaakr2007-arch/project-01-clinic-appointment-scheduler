@@ -61,12 +61,12 @@ def seed(db_path: str | None = None) -> Database:
     patients = []
     for i, name in enumerate(PATIENTS):
         patients.append(hub.add_patient({
-            "name": name, "phone": "01%d%08d" % (rnd.choice([0, 1, 2, 5]), rnd.randrange(10_000_000, 99_999_999)),
+            "name": name, "phone": "000%08d" % rnd.randrange(0, 100_000_000),
             "birth_year": rnd.randrange(1952, 2016), "gender": "female" if i % 2 == 0 else "male",
             "blood_type": rnd.choice(BLOOD), "email": name.lower().replace(" ", ".").replace("..", ".") + "@mail.com",
             "address": rnd.choice(["Nasr City, Cairo", "Maadi, Cairo", "Benha", "Heliopolis, Cairo", "Giza", "Tanta"]),
             "allergies": rnd.choice(["", "", "Penicillin", "Pollen", "Peanuts", ""]),
-            "emergency_contact": "01%d%08d" % (rnd.choice([0, 1, 2, 5]), rnd.randrange(10_000_000, 99_999_999))}))
+            "emergency_contact": "000%08d" % rnd.randrange(0, 100_000_000)}))
 
     def at(day_offset: int, label: str) -> datetime:
         d = (now + timedelta(days=day_offset)).replace(hour=0, minute=0, second=0, microsecond=0)
