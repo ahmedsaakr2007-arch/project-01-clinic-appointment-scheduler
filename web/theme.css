@@ -5,21 +5,21 @@
   --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --head-font: var(--font);
   --radius: 22px; --btn-radius: 12px; --field-radius: 12px;
-  --ink: #1e1b4b; --muted: #55587a; --line: #e6e8f6; --card: #ffffff; --head: #f1f2fc; --field: #ffffff;
+  --ink: #14120F; --muted: #6B6660; --line: #E6E4DF; --card: #FFFFFF; --head: #F7F6F3; --field: #FFFFFF;
   --accent: #4f46e5; --accent-dark: #3730a3; --accent-soft: #e6e8ff; --soft-ink: #312e81; --on-accent: #ffffff;
   --ring: rgba(79, 70, 229, .45);
-  --page-bg: linear-gradient(135deg, #fde7f3 0%, #ecebff 48%, #dff1ff 100%); --page-solid: #f4f3ff;
-  --panel: rgba(255, 255, 255, .86); --side-ink: #55587a; --side-sel-bg: #e6e8ff; --side-sel-ink: #312e81;
+  --page-bg: #FFFFFF; --page-solid: #FFFFFF;
+  --panel: #FFFFFF; --side-ink: #55587a; --side-sel-bg: #e6e8ff; --side-sel-ink: #312e81;
   --ok: #16a34a; --ok-bg: #dcfce7; --ok-ink: #166534; --warn-bg: #fef3c7; --warn-ink: #92400e;
   --bad: #dc2626; --bad-bg: #fee2e2; --bad-ink: #991b1b;
   --shadow: 0 1px 2px rgba(49, 46, 129, .05), 0 10px 30px rgba(79, 70, 229, .07);
 }
 .dark {
-  --ink: #eef0ff; --muted: #b6bbe0; --line: #34386a; --card: #1c2048; --head: #262b5c; --field: #161a3e;
+  --ink: #F4F2EE; --muted: #A8A29B; --line: #2A2724; --card: #1B1815; --head: #221E1A; --field: #12100E;
   --accent: #8b93ff; --accent-dark: #aab0ff; --accent-soft: #2c3270; --soft-ink: #dfe2ff; --on-accent: #10133a;
   --ring: rgba(139, 147, 255, .6);
-  --page-bg: linear-gradient(135deg, #1a1442 0%, #151a45 50%, #0e2347 100%); --page-solid: #151a45;
-  --panel: rgba(21, 25, 66, .88); --side-ink: #b6bbe0; --side-sel-bg: #2c3270; --side-sel-ink: #ffffff;
+  --page-bg: #12100E; --page-solid: #12100E;
+  --panel: #1B1815; --side-ink: #b6bbe0; --side-sel-bg: #2c3270; --side-sel-ink: #ffffff;
   --ok: #4ade80; --ok-bg: #12351f; --ok-ink: #bbf7d0; --warn-bg: #3a2f0b; --warn-ink: #fde68a;
   --bad: #ef4444; --bad-bg: #4a1a1f; --bad-ink: #fecaca;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
