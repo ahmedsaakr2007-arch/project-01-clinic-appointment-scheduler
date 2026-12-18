@@ -355,7 +355,7 @@
           A('book', {doctor_id: d.id, patient_id: pid, slot: state.day + ' ' + chosen}).then(function (a) { keepAppt(a); K.toast('Booked ' + a.patient + ' with ' + a.doctor + ' at ' + a.slot_time.slice(11)); chosen = null; drawSlots(); drawDetail(); }).catch(function (e) {
             K.fail(e); if (/Slot taken|fully booked/.test(e.message)) K.toast('You can join the waiting list for it', 'ok'); });
         }, 'check'), K.btn('Add patient', 'ghost', function () { addPatient(function (p) { state.patient = p.id; K.refresh(); }); }, 'plus')));
-        detail.appendChild(h('small', {class: 'muted'}, 'This booking is not real: it stays in this browser and no appointment is made.'));
+        detail.appendChild(h('small', {class: 'muted'}, 'This booking is not real: no appointment will be kept.'));
       }
       function drawCal() { K.clear(cal); cal.appendChild(K.calendar({month: state.month, selected: state.day, marks: marks, onPick: function (iso) { state.day = iso; chosen = null; drawCal(); drawSlots(); drawDetail(); },
         onMonth: function (dt) { state.month = K.iso(dt).slice(0, 7); K.refresh(); }})); }
