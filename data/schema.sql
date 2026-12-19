@@ -34,7 +34,7 @@ CREATE TABLE doctors (
 CREATE TABLE patients (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT    NOT NULL,
-    phone       TEXT    NOT NULL UNIQUE,    -- R7: 11 digits, unique
+    phone       TEXT    NOT NULL,           -- R7: 11 digits; unique per visitor, see index below
     birth_year  INTEGER,
     gender      TEXT    NOT NULL DEFAULT '',
     blood_type  TEXT    NOT NULL DEFAULT '',
@@ -43,10 +43,15 @@ CREATE TABLE patients (
     allergies   TEXT    NOT NULL DEFAULT '',
     emergency_contact TEXT NOT NULL DEFAULT '',
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    owner       TEXT    NOT NULL DEFAULT '',  -- '' = the demo's own data, else a visitor id
     CHECK (length(trim(name)) > 1),
     CHECK (length(phone) = 11 AND phone NOT GLOB '*[^0-9]*'),
     CHECK (birth_year IS NULL OR (birth_year BETWEEN 1900 AND 2026))
 );
+
+-- One person can be a patient once, per visitor. Two visitors may both type
+-- the same phone number without colliding.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_patients_phone_owner ON patients(phone, owner);
 
 CREATE TABLE appointments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,7 +61,8 @@ CREATE TABLE appointments (
     status      TEXT    NOT NULL DEFAULT 'booked'
                 CHECK (status IN ('booked', 'done', 'cancelled', 'no_show')),
     reason      TEXT    NOT NULL DEFAULT '', -- why the visit was cancelled or missed
-    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    owner       TEXT    NOT NULL DEFAULT ''   -- '' = the demo's own data, else a visitor id
 );
 
 -- R1: the same doctor can never hold two live appointments in the same slot.
