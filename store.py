@@ -76,7 +76,7 @@ def _arg(value) -> dict:
     if isinstance(value, int):
         return {"type": "integer", "value": str(value)}
     if isinstance(value, float):
-        return {"type": "float", "value": repr(value)}
+        return {"type": "float", "value": value}
     if isinstance(value, (bytes, bytearray, memoryview)):
         return {"type": "blob", "value": base64.b64encode(bytes(value)).decode("ascii")}
     return {"type": "text", "value": str(value)}
