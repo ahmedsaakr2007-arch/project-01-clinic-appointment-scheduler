@@ -349,6 +349,7 @@
         detail.appendChild(h('div', {class: 'kv'}, h('div', null, h('small', null, 'Experience'), h('b', null, d.years + ' years')), h('div', null, h('small', null, 'Fee'), h('b', null, K.money(d.fee, 'EGP'))),
           h('div', null, h('small', null, 'Shift'), h('b', null, d.shift_start + ' - ' + d.shift_end)), h('div', null, h('small', null, 'Visits done'), h('b', null, K.num(d.visits_done)))));
         detail.appendChild(K.field('Patient', patSel));
+        detail.appendChild(h('p', {class: 'demo-note'}, 'This is a demonstration build with sample data: the doctors, the patients and the visits are examples, and a booking made here stays on this device.'));
         detail.appendChild(h('div', {class: 'row between'}, h('span', {class: 'muted'}, K.date(state.day) + ' at'), chosen ? h('b', null, chosen) : h('span', {class: 'muted'}, 'pick a time')));
         detail.appendChild(h('div', {class: 'row'}, K.btn('Book now', 'primary', function () {
           if (!chosen) { K.toast('Pick a time slot first', 'error'); return; }

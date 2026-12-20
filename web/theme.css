@@ -167,7 +167,7 @@ body { background: var(--page-bg) fixed; min-height: 100vh; overflow-x: hidden; 
   .main { padding-bottom: 116px; }
 }
 /* a grey slot is not a fault: say what it means, everywhere slots are drawn */
-.slots::after { content: "Grey slots have already passed or are already taken."; display: block; width: 100%; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.slots::after { content: "Grey slots have already passed or are already taken."; display: block; width: 100%; margin-top: 8px; font-size: 14px; color: var(--muted); }
 
 /* ---------------------------------------------------------------- house standard pass
    Mechanics only: this product has no photography and does not need any.
@@ -260,3 +260,19 @@ p.tbl-hint, .tbl-hint { font-size: 14px; }
    room above the card edge, and the right edge fades so the cut reads as
    "there is more this way" rather than as a chip sliced in half. */
 .tl { padding-bottom: 10px; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 44px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 44px), transparent 100%); }
+
+/* the demo line sits where the person acts, at the 14px floor, never a banner */
+.demo-note { font-size: 14px; line-height: 1.5; color: var(--muted); margin: 8px 0 0; }
+
+/* 44px targets and the 14px floor on the booking page */
+button.slot { min-height: 44px; }
+.kv small { font-size: 14px; }
+.field-label { font-size: 14px; }
+
+/* the booking page shrinks to the phone instead of pushing the page sideways */
+@media (max-width: 430px) {
+  .book-grid > *, .stack, .card { min-width: 0; }
+  .cal { max-width: 100%; }
+}
+button.chip { min-height: 44px; }
+select { min-height: 44px; }
