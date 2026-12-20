@@ -276,3 +276,15 @@ button.slot { min-height: 44px; }
 }
 button.chip { min-height: 44px; }
 select { min-height: 44px; }
+
+/* Phone bottom bar, final say: eight items must fit a 320px screen without
+   clipping or an unreachable item. Items share the width equally (icons only
+   below 600px), and the bar can still scroll if a future item is added.
+   This block sits last on purpose: an earlier 900px rule gave every item a
+   76px floor, which pushed the last items off a 320/360 screen. */
+@media (max-width: 600px) {
+  .side { overflow-x: auto; overflow-y: hidden; }
+  .nav { flex-wrap: nowrap; gap: 2px; width: 100%; }
+  .nav a { flex: 1 1 0; min-width: 0; min-height: 52px; padding-inline: 2px; justify-content: center; }
+  .nav a span { display: none; }
+}
