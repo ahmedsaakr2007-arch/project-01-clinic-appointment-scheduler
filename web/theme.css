@@ -59,7 +59,7 @@
 
 /* schedule timeline */
 .tl { display: grid; gap: 0; position: relative; overflow-x: auto; }
-.tl-row { display: grid; grid-template-columns: 140px minmax(560px, 1fr); align-items: stretch; border-top: 1px dashed var(--line); min-height: 50px; position: relative; }
+.tl-row { display: grid; grid-template-columns: 140px minmax(1248px, 1fr); align-items: stretch; border-top: 1px dashed var(--line); min-height: 50px; position: relative; }
 .tl-row.head { border-top: 0; min-height: 28px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .tl-name { display: flex; flex-direction: column; justify-content: center; font-size: 13px; line-height: 1.2; padding-inline-end: 8px; }
 .tl-name small { color: var(--muted); }
@@ -168,3 +168,95 @@ body { background: var(--page-bg) fixed; min-height: 100vh; overflow-x: hidden; 
 }
 /* a grey slot is not a fault: say what it means, everywhere slots are drawn */
 .slots::after { content: "Grey slots have already passed or are already taken."; display: block; width: 100%; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- house standard pass
+   Mechanics only: this product has no photography and does not need any.
+   Side rail labels to the 14px floor with a wider rail, 44px targets, calendar chips show initials. */
+
+/* side rail: room for the labels at 14px */
+.nav a { font-size: 14px; line-height: 1.2; min-height: 52px; justify-content: center; }
+@media (min-width: 901px) {
+  .side { min-width: 104px; padding-inline: 8px; }
+  .nav a { min-width: 88px; }
+}
+
+/* 44px targets */
+.icon-btn, .icon-btn.bell { width: 44px; height: 44px; flex: 0 0 auto; }
+select.lang { min-height: 44px; font-size: 14px; padding-block: 8px; }
+.search { min-height: 44px; }
+.btn, .btn.sm, a.btn.sm, .btn.soft.sm { min-height: 44px; }
+.btn.sm, a.btn.sm { padding: 10px 16px; }
+button.day { min-width: 44px; min-height: 44px; }
+button.day.has, button.day.on { min-width: 44px; min-height: 44px; }
+
+/* 14px text floor */
+.search kbd { font-size: 14px; padding: 2px 8px; }
+.me div b, .me div, .me small { font-size: 14px; }
+.nav a span { font-size: 14px; }
+.tag, .chip, .pill, small, .mut, .muted { font-size: 14px; }
+.tbl th, .tbl td { font-size: 14px; }
+.legend, .legend span { font-size: 14px; }
+
+/* calendar chips: initials only, the tap opens the appointment */
+.ev { font-weight: 800; letter-spacing: .02em; }
+
+/* calendar keeps 44px day cells; on the narrowest phones it scrolls inside its card instead of pushing the page */
+.cal { overflow-x: auto; }
+@media (max-width: 400px) { .cal-grid { min-width: 322px; } }
+
+/* remaining 14px floor */
+.stat small, .stat-row small, .stat b small { font-size: 14px; }
+em { font-size: 14px; }
+a.btn.sm, .btn.sm, .btn.soft.sm { font-size: 14px; }
+.tl span, .tl .t, .tl b { font-size: 14px; }
+.cal .dow { font-size: 14px; }
+
+/* phone bottom bar: items keep their width and the bar scrolls, so nothing is squeezed under 44 */
+@media (max-width: 900px) {
+  .nav a { flex: 0 0 auto; min-width: 76px; min-height: 56px; }
+}
+.ev { font-size: 14px; }
+.stat em, .stat b em, .stat-row em { font-size: 14px; }
+
+.badge, .badge.info, .badge.ok, .badge.warn, .badge.bad { font-size: 14px; padding: 3px 10px; }
+p.tbl-hint, .tbl-hint { font-size: 14px; }
+
+.cal .day { font-size: 14px; }
+
+.legend b, .legend strong, .legend .n { font-size: 14px; }
+
+@media (min-width: 901px) {
+  .side { min-width: 134px; }
+  .nav a { min-width: 118px; white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+@media (min-width: 901px) {
+  .side { min-width: 158px; padding-inline: 12px; }
+  .nav { width: 100%; }
+  .nav a { min-width: 0; width: 100%; }
+}
+
+@media (min-width: 901px) { .shell { grid-template-columns: 158px minmax(0, 1fr); } }
+
+/* the search field keeps one line when the rail takes more room */
+.search { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.search span, .search b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.search kbd { flex: 0 0 auto; }
+@media (max-width: 1199px) { .top { flex-wrap: wrap; } .top .sp { display: none; } .search { order: 9; flex: 1 1 100%; max-width: none; padding-inline: 10px; gap: 8px; } .search kbd { display: none; } }
+@media (min-width: 1200px) { .search { min-width: 384px; } }
+
+/* phone: the eight sections sit across one row instead of scrolling sideways */
+@media (max-width: 460px) { .nav { width: 100%; justify-content: space-between; } .nav a { min-width: 0; flex: 1 1 0; padding: 8px 2px; } }
+@media (max-width: 380px) { .nav { justify-content: flex-start; } .nav a { flex: 0 0 44px; min-width: 44px; } }
+
+/* A half-hour appointment is 52px wide, so two initials fit side by side and
+   each chip keeps a 4px gap from its neighbour: no overlap, no merged code. */
+.ev { padding: 2px 5px; letter-spacing: .04em; font-size: 14px; }
+
+/* the now line runs behind the chips, never across their initials */
+.ev { z-index: 2; } .now-line { z-index: 1; }
+
+/* The day grid scrolls sideways inside its card: the last row keeps a little
+   room above the card edge, and the right edge fades so the cut reads as
+   "there is more this way" rather than as a chip sliced in half. */
+.tl { padding-bottom: 10px; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 44px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 44px), transparent 100%); }

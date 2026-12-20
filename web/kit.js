@@ -178,7 +178,7 @@
     var shown = (window.I18N && I18N.t) ? I18N.t(n) : n, parts = shown.trim().split(/\s+/), ini = (parts[0][0] || '?') + (parts[1] ? parts[1][0] : '');
     var hsh = 0; for (var i = 0; i < n.length; i++) hsh = (hsh * 31 + n.charCodeAt(i)) >>> 0;
     var c = AV[hsh % AV.length];
-    return h('span', {class: 'avatar', style: {width: s + 'px', height: s + 'px', fontSize: Math.round(s * .38) + 'px',
+    return h('span', {class: 'avatar', style: {width: s + 'px', height: s + 'px', fontSize: Math.max(14, Math.round(s * .38)) + 'px',
       background: 'linear-gradient(135deg,' + c + ',' + AV[(hsh + 3) % AV.length] + ')'}}, ini.toUpperCase());
   };
   K.badge = function (text, kind) { return h('span', {class: 'badge ' + (kind || '')}, text); };

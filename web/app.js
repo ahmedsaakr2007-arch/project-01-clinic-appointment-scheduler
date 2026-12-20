@@ -6,6 +6,18 @@
     ['dashboard', 'home', 'Dashboard'], ['appointments', 'calendar', 'Appointments'], ['schedule', 'clock', 'Schedule'],
     ['doctors', 'heart', 'Doctors'], ['patients', 'users', 'Patients'], ['billing', 'wallet', 'Billing'],
     ['reports', 'chart', 'Reports'], ['settings', 'cog', 'Settings']];
+  function initials(name) {
+    /* Two letters, both read as letters: no digits or digit lookalikes (I reads as 1,
+       O as 0), so a word starting with one of those gives its next letter instead. */
+    function pick(w) {
+      var letters = w.replace(/[^A-Za-z]/g, '');
+      if (!letters) return '';
+      var c = letters.charAt(0).toUpperCase();
+      if ((c === 'I' || c === 'O') && letters.length > 1) c = letters.charAt(1).toUpperCase();
+      return c;
+    }
+    return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(pick).filter(Boolean).join('');
+  }
   var COLORS = ['#6366f1', '#ec4899', '#0ea5e9', '#14b8a6', '#f59e0b', '#8b5cf6', '#ef4444', '#22c55e'];
   var SPEC_ICON = {Cardiology: 'heart', General: 'user', Dermatology: 'star', Pediatrics: 'users', Neurology: 'scan',
     Orthopedics: 'wrench', Ophthalmology: 'search', Dentistry: 'pill'};
@@ -152,8 +164,8 @@
       appts.filter(function (a) { return a.doctor_id === d.id; }).forEach(function (a) {
         var m = (+a.slot_time.slice(11, 13)) * 60 + (+a.slot_time.slice(14, 16)) - start * 60;
         if (m < 0 || m >= total) return;
-        track.appendChild(h('div', {class: 'ev ' + a.status, style: {left: (m / total * 100) + '%', width: (30 / total * 100) + '%', minWidth: '58px'},
-          title: a.patient + ' - ' + a.slot_time.slice(11) + ' (' + a.status + ')', onclick: function () { apptModal(a.id); }}, a.patient.split(' ')[0]));
+        track.appendChild(h('div', {class: 'ev ' + a.status, style: {left: 'calc(' + (m / total * 100) + '% + 2px)', width: 'calc(' + (30 / total * 100) + '% - 4px)'},
+          title: a.patient + ' - ' + a.slot_time.slice(11) + ' (' + a.status + ')', 'aria-label': a.patient + ', ' + a.slot_time.slice(11, 16) + ', ' + a.doctor, onclick: function () { apptModal(a.id); }}, initials(a.patient)));
       });
       wrap.appendChild(h('div', {class: 'tl-row'}, h('div', {class: 'tl-name'}, h('b', null, d.name), h('small', null, d.specialty)), track));
     });
