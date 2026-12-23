@@ -1,0 +1,19 @@
+name: release gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  gate:
+    uses: ahmedsaakr2007-arch/dev-standards/.github/workflows/release-gate.yml@main
+    with:
+      config: .release-gate.json
+      live-wait-seconds: 420
+      settle-seconds: 120

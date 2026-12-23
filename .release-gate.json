@@ -1,0 +1,30 @@
+{
+  "runtime": "python",
+  "url": "https://medislot-demo-tan.vercel.app",
+  "entrypoint": "api.index",
+  "install": [
+    "python3 -m pip install --quiet -r requirements.txt"
+  ],
+  "env": {
+    "APP_DB": "{tmp}/app.db"
+  },
+  "forbid": [
+    "instance/",
+    ".env"
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "contains": [
+        "<title>MediSlot"
+      ]
+    },
+    {
+      "path": "/api/doctors",
+      "html": false,
+      "contains": [
+        "\"specialty\""
+      ]
+    }
+  ]
+}
