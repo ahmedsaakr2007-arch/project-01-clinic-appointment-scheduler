@@ -10,14 +10,14 @@ from __future__ import annotations
 import os
 import sys
 
-from data.database import Database
+from data.database import Database, remote_database
 from data.seed import seed
 from logic.hub import ClinicHub
 
 
 def get_hub() -> ClinicHub:
     db = Database()
-    if not os.path.exists(db.path):
+    if not remote_database() and not os.path.exists(db.path):
         print("Empty database - loading sample data ...")
         seed(db.path)
     db.connect()

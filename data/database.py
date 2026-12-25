@@ -14,6 +14,15 @@ try:  # the hosted demo talks to Turso; the desktop build never has it
 except Exception:  # pragma: no cover - frozen build without store.py
     store = None
 
+def remote_database() -> bool:
+    """True when the app is talking to the shared Turso database, not a local file.
+
+    Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN and every query goes over HTTPS to
+    one database that all serverless instances share. Unset, nothing changes: a
+    local SQLite file, the same code path the desktop build has always used.
+    """
+    return store is not None and store.enabled()
+
 if getattr(sys, "frozen", False):
     _RESOURCE_DIR = getattr(sys, "_MEIPASS")
     _RUN_DIR = os.path.dirname(sys.executable)
@@ -59,6 +68,12 @@ class Database:
             self._conn = None
 
     def init_schema(self) -> None:
+        if remote_database():
+            # The schema file starts with DROP TABLE. On the shared database that
+            # would wipe every visitor's record, so it is never run against one.
+            raise RuntimeError(
+                "Refusing to rebuild the schema of the shared database; "
+                "load a local file with tools/turso_load.py instead")
         with open(SCHEMA_PATH, encoding="utf-8") as fh:
             self.connect().executescript(fh.read())
         self.connect().commit()
