@@ -75,7 +75,7 @@ def seed(db_path: str | None = None) -> Database:
     reviewed: set[tuple[int, int]] = set()
     for offset in range(-21, 15):
         day = (now + timedelta(days=offset)).strftime("%Y-%m-%d")
-        if (now + timedelta(days=offset)).weekday() == 4:
+        if offset != 0 and (now + timedelta(days=offset)).weekday() == 4:
             continue
         for doc in doctors:
             labels = [s for s in hub.core.free_slots(doc["id"], day)]

@@ -23,6 +23,7 @@ if getattr(sys, "frozen", False):
 else:
     WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 Handler = Callable[[dict, dict], Any]
+ROUTE_HEADS = {"dashboard", "appointments", "schedule", "doctors", "patients", "billing", "reports", "settings"}
 _LOCK = threading.Lock()
 
 
@@ -83,8 +84,12 @@ def make_server(routes: dict[str, Handler], host: str, port: int) -> ThreadingHT
                 path = "/index.html"
             full = os.path.normpath(os.path.join(WEB_DIR, path.lstrip("/")))
             if not full.startswith(WEB_DIR) or not os.path.isfile(full):
-                self._send(404, b"Not found", "text/plain; charset=utf-8")
-                return
+                head = path.lstrip("/").split("/")[0]
+                if head in ROUTE_HEADS:
+                    full = os.path.join(WEB_DIR, "index.html")
+                else:
+                    self._send(404, b"Not found", "text/plain; charset=utf-8")
+                    return
             ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
             if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
                 ctype += "; charset=utf-8"

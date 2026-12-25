@@ -363,14 +363,15 @@
 
   /* -------------------------------------------------------------- router */
   K.router = function (pages, mount, onChange) {
+    function seg() { return (location.pathname || '/').replace(/^\/+/, '').split('/'); }
     function go() {
-      var name = (location.hash || '').replace(/^#\/?/, '').split('/')[0] || Object.keys(pages)[0];
+      var name = seg()[0] || Object.keys(pages)[0];
       if (!pages[name]) name = Object.keys(pages)[0];
       K.clear(mount); mount.classList.remove('enter'); void mount.offsetWidth; mount.classList.add('enter');
       var r = pages[name](mount); if (onChange) onChange(name);
       window.scrollTo(0, 0); return r;
     }
-    window.addEventListener('hashchange', go); K.refresh = go; go();
+    window.addEventListener('popstate', go); K.refresh = go; go();
   };
   K.card = function (title, body, tools, cls) {
     return h('section', {class: 'card ' + (cls || '')}, (title || tools) ? h('header', {class: 'card-head'}, h('h3', null, title || ''), tools || null) : null, body);

@@ -24,8 +24,8 @@
   var state = {day: K.today(), month: K.today().slice(0, 7), doctor: null, spec: 'All', patient: null, bookSlot: null,
     cache: {}};
 
-  function parts() { return (location.hash || '').replace(/^#\/?/, '').split('/'); }
-  function go(path) { location.hash = '#/' + path; }
+  function parts() { return (location.pathname || '/').replace(/^\/+/, '').split('/'); }
+  function go(path) { history.pushState({}, '', '/' + String(path).replace(/^\/+/, '')); K.refresh(); }
   function fmtTime(slot) { return slot.slice(11); }
   function when(slot) { return K.date(slot.slice(0, 10)) + ', ' + fmtTime(slot); }
   function statusBadge(s) { return K.badge(s === 'no_show' ? 'No-show' : s, s === 'done' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'no_show' ? 'warn' : 'info'); }
@@ -122,7 +122,7 @@
     var side = $('#side');
     side.appendChild(h('div', {class: 'brand', title: 'MediSlot'}, K.icon('plus', 24)));
     var nav = h('nav', {class: 'nav', 'aria-label': 'Main'});
-    NAV.forEach(function (n) { nav.appendChild(h('a', {href: '#/' + n[0], 'data-page': n[0], title: n[2], 'aria-label': n[2]}, K.icon(n[1], 22), h('span', null, n[2]))); });
+    NAV.forEach(function (n) { nav.appendChild(h('a', {href: '/' + n[0], 'data-page': n[0], title: n[2], 'aria-label': n[2]}, K.icon(n[1], 22), h('span', null, n[2]))); });
     side.appendChild(nav);
     side.appendChild(h('div', {class: 'side-foot'}, K.themeButton()));
     var open = K.palette(NAV.map(function (n) { return {label: n[2], icon: n[1], hint: 'Page', run: function () { go(n[0]); }}; })
@@ -281,7 +281,7 @@
         K.stat('check', 'Consultations this month', K.num(s.done_month), null, '#B45309'), K.stat('wallet', 'Revenue this month (EGP)', K.num(s.revenue_month), s.unpaid ? K.num(s.unpaid) + ' unpaid' : null, '#16a34a'))));
       var sched = d.today_rows;
       left.appendChild(K.card('Schedule', h('div', null, timeline(docs.filter(function (x) { return sched.some(function (a) { return a.doctor_id === x.id; }); }), sched, d.today),
-        sched.length ? null : h('p', {class: 'empty'}, 'No visits today')), h('a', {class: 'btn soft sm', href: '#/schedule'}, 'Full schedule')));
+        sched.length ? null : h('p', {class: 'empty'}, 'No visits today')), h('a', {class: 'btn soft sm', href: '/schedule'}, 'Full schedule')));
       left.appendChild(K.card('Upcoming appointments', K.table({cols: [
         {key: 'patient', label: 'Name', render: function (r) { return who(r.patient, r.phone, 30); }},
         {key: 'specialty', label: 'Disease / specialty'}, {key: 'slot_time', label: 'When', render: function (r) { return when(r.slot_time); }},
@@ -649,6 +649,12 @@
   var PAGES = {dashboard: pageDashboard, appointments: pageAppointments, schedule: pageSchedule, doctors: pageDoctors, patients: pagePatients, billing: pageBilling, reports: pageReports, settings: pageSettings};
   function boot() {
     K.theme(); buildShell();
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
+      if (!a || a.target) return;
+      e.preventDefault(); go(a.getAttribute('href').replace(/^\/+/, ''));
+    });
     K.router(PAGES, $('#main'), function (name) {
       K.$$('.nav a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-page') === name); });
       var n = NAV.filter(function (x) { return x[0] === name; })[0]; $('#crumb').textContent = n ? n[2] : 'MediSlot';

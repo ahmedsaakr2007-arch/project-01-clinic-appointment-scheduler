@@ -29,6 +29,7 @@ from ui.api import build_routes              # noqa: E402
 import app as _app_entry                      # noqa: E402
 
 WEB_DIR = os.path.join(BASE, "web")
+ROUTE_HEADS = {"dashboard", "appointments", "schedule", "doctors", "patients", "billing", "reports", "settings"}
 
 _lock = threading.Lock()
 _routes = None
@@ -219,7 +220,10 @@ def application(environ, start_response):
         path = "/index.html"
     full = os.path.normpath(os.path.join(WEB_DIR, path.lstrip("/")))
     if not full.startswith(WEB_DIR) or not os.path.isfile(full):
-        return _send(start_response, "404 Not Found", "Not found", "text/plain; charset=utf-8")
+        head = path.lstrip("/").split("/")[0]
+        if head not in ROUTE_HEADS:
+            return _send(start_response, "404 Not Found", "Not found", "text/plain; charset=utf-8")
+        full = os.path.join(WEB_DIR, "index.html")
     ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
     if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
         ctype += "; charset=utf-8"
