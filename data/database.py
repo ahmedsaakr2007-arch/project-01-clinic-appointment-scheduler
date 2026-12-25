@@ -86,8 +86,11 @@ class Database:
         """Bring a database file made by an older build up to the current schema.
 
         Two things changed for the no-show work: the appointments table gained a
-        reason column, and its status CHECK gained 'no_show'. A SQLite CHECK cannot
-        be altered in place, so the table is rebuilt with the rows kept.
+        reason column, and its status CHECK gained 'no_show'. A missing column is
+        added in place. A missing CHECK cannot be altered in place, and that needs
+        the table rebuilt with its rows copied, which is a migration someone runs
+        on purpose: this method refuses to do it to the shared database rather
+        than rebuild a visitor's table the first time the app connects.
         """
         conn = self.connect()
         row = conn.execute(
@@ -102,6 +105,10 @@ class Database:
         if "reason" not in cols:
             conn.execute("ALTER TABLE appointments ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
         if "no_show" not in sql:
+            if remote_database():
+                raise RuntimeError(
+                    "Refusing to rebuild the appointments table of the shared "
+                    "database; run the rebuild as a deliberate migration instead")
             conn.executescript(
                 """
                 PRAGMA foreign_keys = OFF;
