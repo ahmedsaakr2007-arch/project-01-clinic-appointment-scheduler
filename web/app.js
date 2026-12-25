@@ -18,7 +18,7 @@
     }
     return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(pick).filter(Boolean).join('');
   }
-  var COLORS = ['#6366f1', '#ec4899', '#0ea5e9', '#14b8a6', '#f59e0b', '#8b5cf6', '#ef4444', '#22c55e'];
+  var COLORS = ['#0B5FA2', '#0E7490', '#15803D', '#B45309', '#7E22CE', '#BE123C', '#0369A1', '#4D7C0F'];
   var SPEC_ICON = {Cardiology: 'heart', General: 'user', Dermatology: 'star', Pediatrics: 'users', Neurology: 'scan',
     Orthopedics: 'wrench', Ophthalmology: 'search', Dentistry: 'pill'};
   var state = {day: K.today(), month: K.today().slice(0, 7), doctor: null, spec: 'All', patient: null, bookSlot: null,
@@ -277,8 +277,8 @@
         h('div', {class: 'row'}, K.btn('New appointment', 'light', function () { go('appointments'); }, 'plus'), K.btn('Add patient', 'ghost', function () { addPatient(); }, 'user'))));
       var left = h('div', {class: 'stack'}), right = h('div', {class: 'stack'});
       left.appendChild(K.card('Statistic', h('div', {class: 'stat-row'},
-        K.stat('users', 'Patients', K.num(s.patients), null, '#4f46e5'), K.stat('calendar', 'Visits today', K.num(s.appointments_today), null, '#0ea5e9'),
-        K.stat('check', 'Consultations this month', K.num(s.done_month), null, '#ec4899'), K.stat('wallet', 'Revenue this month (EGP)', K.num(s.revenue_month), s.unpaid ? K.num(s.unpaid) + ' unpaid' : null, '#16a34a'))));
+        K.stat('users', 'Patients', K.num(s.patients), null, '#0B5FA2'), K.stat('calendar', 'Visits today', K.num(s.appointments_today), null, '#0E7490'),
+        K.stat('check', 'Consultations this month', K.num(s.done_month), null, '#B45309'), K.stat('wallet', 'Revenue this month (EGP)', K.num(s.revenue_month), s.unpaid ? K.num(s.unpaid) + ' unpaid' : null, '#16a34a'))));
       var sched = d.today_rows;
       left.appendChild(K.card('Schedule', h('div', null, timeline(docs.filter(function (x) { return sched.some(function (a) { return a.doctor_id === x.id; }); }), sched, d.today),
         sched.length ? null : h('p', {class: 'empty'}, 'No visits today')), h('a', {class: 'btn soft sm', href: '#/schedule'}, 'Full schedule')));
@@ -291,7 +291,7 @@
       right.appendChild(K.card(null, K.calendar({month: state.month, selected: state.day, marks: marks, onPick: function (iso) { state.day = iso; go('schedule'); },
         onMonth: function (dt) { state.month = K.iso(dt).slice(0, 7); K.refresh(); }})));
       right.appendChild(K.card('This week', h('div', {class: 'stack'}, K.ring(d.completion), h('p', {class: 'muted', style: {textAlign: 'center'}}, 'of this week\'s visits are finished'),
-        K.legend([{label: 'Finished', value: d.week_counts.done, color: '#16a34a'}, {label: 'Still to come', value: d.week_counts.booked, color: '#4f46e5'}, {label: 'Cancelled', value: d.week_counts.cancelled, color: '#ef4444'}, {label: 'No-show', value: d.week_counts.no_show || 0, color: '#f59e0b'}]))));
+        K.legend([{label: 'Finished', value: d.week_counts.done, color: '#16a34a'}, {label: 'Still to come', value: d.week_counts.booked, color: '#0B5FA2'}, {label: 'Cancelled', value: d.week_counts.cancelled, color: '#B42318'}, {label: 'No-show', value: d.week_counts.no_show || 0, color: '#f59e0b'}]))));
       var act = h('div', null, d.activity.map(function (a) {
         return h('div', {class: 'notif'}, h('span', {class: 'dot'}, K.icon({booked: 'calendar', paid: 'wallet', done: 'check', cancelled: 'x', no_show: 'alert', rx: 'pill', waitlist: 'clock', moved: 'clock', review: 'star', patient: 'user', doctor: 'heart', vitals: 'heart', note: 'file'}[a.kind] || 'bell', 16)),
           h('div', null, h('span', null, a.text), h('small', null, K.date(a.ts.replace(' ', 'T'), {weekday: 'short', hour: '2-digit', minute: '2-digit'}))));
@@ -443,8 +443,8 @@
       load('schedule?day=' + day).then(function (s) {
         K.clear(box);
         var counts = {booked: 0, done: 0, cancelled: 0, no_show: 0}; s.appointments.forEach(function (a) { counts[a.status]++; });
-        box.appendChild(h('div', {class: 'grid cols-5', style: {marginBottom: '18px'}}, K.stat('calendar', 'Booked', counts.booked, null, '#4f46e5'), K.stat('check', 'Finished', counts.done, null, '#16a34a'),
-          K.stat('x', 'Cancelled', counts.cancelled, null, '#ef4444'), K.stat('alert', 'No-shows', counts.no_show || 0, null, '#f59e0b'), K.stat('heart', 'Doctors on duty', s.doctors.filter(function (d) { return d.shift_start < '21:00'; }).length, null, '#0ea5e9')));
+        box.appendChild(h('div', {class: 'grid cols-5', style: {marginBottom: '18px'}}, K.stat('calendar', 'Booked', counts.booked, null, '#0B5FA2'), K.stat('check', 'Finished', counts.done, null, '#16a34a'),
+          K.stat('x', 'Cancelled', counts.cancelled, null, '#B42318'), K.stat('alert', 'No-shows', counts.no_show || 0, null, '#f59e0b'), K.stat('heart', 'Doctors on duty', s.doctors.filter(function (d) { return d.shift_start < '21:00'; }).length, null, '#0E7490')));
         box.appendChild(K.card('Doctors timeline', timeline(s.doctors, s.appointments, day)));
         box.appendChild(h('div', {style: {height: '18px'}}));
         box.appendChild(K.card('All visits of the day', K.table({rows: s.appointments, pageSize: 10, empty: 'No visits on this day', onRow: function (r) { apptModal(r.id); }, cols: [
@@ -506,7 +506,7 @@
           K.card('Patient reviews', d.reviews.length ? h('div', {class: 'list'}, d.reviews.map(function (r) { return h('div', {class: 'item'}, K.avatar(r.patient, 36), h('div', {class: 'grow'}, h('b', null, r.patient), h('small', null, r.comment || 'No comment')), h('span', {class: 'stars'}, K.icon('star', 14), r.stars)); })) : h('p', {class: 'empty'}, 'No reviews yet'),
             K.btn('Add review', 'soft', function () { reviewModal(d); }, 'star'))),
         h('div', {class: 'stack'}, K.card('Today', h('div', {class: 'stack'}, K.ring(K.pct(d.today.done, d.today.done + d.today.booked)),
-          K.legend([{label: 'Booked', value: d.today.booked, color: '#4f46e5'}, {label: 'Finished', value: d.today.done, color: '#16a34a'}, {label: 'Free slots', value: d.today.free, color: '#94a3b8'}]))))));
+          K.legend([{label: 'Booked', value: d.today.booked, color: '#0B5FA2'}, {label: 'Finished', value: d.today.done, color: '#16a34a'}, {label: 'Free slots', value: d.today.free, color: '#94a3b8'}]))))));
     });
   }
   function reviewModal(d) {
@@ -592,7 +592,7 @@
     load('invoices').then(function (rows) {
       K.clear(box);
       var sum = function (st) { return rows.filter(function (r) { return r.status === st; }).reduce(function (a, r) { return a + r.amount; }, 0); };
-      box.appendChild(h('div', {class: 'grid cols-3', style: {marginBottom: '18px'}}, K.stat('wallet', 'Paid', K.money(sum('paid'), 'EGP'), null, '#16a34a'), K.stat('alert', 'Unpaid', K.money(sum('unpaid'), 'EGP'), null, '#f59e0b'), K.stat('file', 'Invoices', K.num(rows.length), null, '#4f46e5')));
+      box.appendChild(h('div', {class: 'grid cols-3', style: {marginBottom: '18px'}}, K.stat('wallet', 'Paid', K.money(sum('paid'), 'EGP'), null, '#16a34a'), K.stat('alert', 'Unpaid', K.money(sum('unpaid'), 'EGP'), null, '#f59e0b'), K.stat('file', 'Invoices', K.num(rows.length), null, '#0B5FA2')));
       var st = K.select(['all', 'unpaid', 'paid', 'void'], 'all'), tbl = h('div');
       function draw() {
         K.clear(tbl); tbl.appendChild(K.table({search: true, pageSize: 12, empty: 'No invoices', rows: rows.filter(function (r) { return st.value === 'all' || r.status === st.value; }), cols: [
@@ -621,13 +621,13 @@
       K.clear(box);
       var live = r.per_day.reduce(function (a, x) { return a + x.live; }, 0), canc = r.per_day.reduce(function (a, x) { return a + x.cancelled; }, 0);
       var paid = r.revenue.reduce(function (a, x) { return a + x.paid; }, 0), unpaid = r.revenue.reduce(function (a, x) { return a + x.unpaid; }, 0);
-      box.appendChild(h('div', {class: 'grid cols-4', style: {marginBottom: '18px'}}, K.stat('calendar', 'Visits', K.num(live), null, '#4f46e5'), K.stat('x', 'Cancellation rate', K.pct(canc, live + canc) + '%', null, '#ef4444'),
+      box.appendChild(h('div', {class: 'grid cols-4', style: {marginBottom: '18px'}}, K.stat('calendar', 'Visits', K.num(live), null, '#0B5FA2'), K.stat('x', 'Cancellation rate', K.pct(canc, live + canc) + '%', null, '#B42318'),
         K.stat('wallet', 'Collected (EGP)', K.num(paid), null, '#16a34a'), K.stat('alert', 'Outstanding (EGP)', K.num(unpaid), null, '#f59e0b')));
       box.appendChild(h('div', {class: 'grid cols-2'}, K.card('Visits per day', K.bars(r.per_day.map(function (x) { return {label: K.date(x.day, {day: 'numeric'}), value: x.live}; }))),
         K.card('Revenue per day (EGP)', K.line(r.revenue.map(function (x) { return {label: K.date(x.day, {day: 'numeric'}), value: x.paid}; })))));
       box.appendChild(h('div', {style: {height: '18px'}}));
       var sp = r.specialties.map(function (x, i) { return {label: x.label, value: x.value, color: COLORS[i % COLORS.length]}; });
-      var st = [{label: 'Finished', value: r.status.done, color: '#16a34a'}, {label: 'Still booked', value: r.status.booked, color: '#4f46e5'}, {label: 'Cancelled', value: r.status.cancelled, color: '#ef4444'}, {label: 'No-show', value: r.status.no_show || 0, color: '#f59e0b'}];
+      var st = [{label: 'Finished', value: r.status.done, color: '#16a34a'}, {label: 'Still booked', value: r.status.booked, color: '#0B5FA2'}, {label: 'Cancelled', value: r.status.cancelled, color: '#B42318'}, {label: 'No-show', value: r.status.no_show || 0, color: '#f59e0b'}];
       box.appendChild(h('div', {class: 'grid cols-3'}, K.card('Visits by specialty', h('div', null, K.donut(sp), K.legend(sp))), K.card('Visit status', h('div', null, K.donut(st), K.legend(st))),
         K.card('Busiest doctors', h('div', {class: 'list'}, r.doctor_load.slice(0, 6).map(function (d) { var max = r.doctor_load[0].value || 1; return h('div', null, h('div', {class: 'row between'}, h('b', null, d.name), h('span', null, d.value)), h('div', {class: 'progress'}, h('i', {style: {width: (d.value / max * 100) + '%'}}))); })))));
     });
