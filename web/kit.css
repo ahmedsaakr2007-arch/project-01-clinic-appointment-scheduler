@@ -26,6 +26,10 @@ a { color: var(--accent); }
 .icon-btn:hover { background: var(--head); color: var(--ink); }
 .icon-btn[disabled] { opacity: .35; cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+/* focus: two rings, checked against the surface behind them */
+.btn:focus-visible, .chip:focus-visible, .nav a:focus-visible, .tabs button:focus-visible {
+  outline: none; box-shadow: 0 0 0 2px var(--focus-inner), 0 0 0 4px var(--focus-outer); }
+
 
 /* forms */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
