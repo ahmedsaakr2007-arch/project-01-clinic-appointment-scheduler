@@ -157,7 +157,7 @@ class ExtraStore:
 
     def invoices(self) -> list[dict]:
         return self._all(
-            "SELECT i.id, i.appointment_id, i.amount, i.status, i.method, i.created_at, i.paid_at, a.slot_time, "
+            "SELECT i.id, i.appointment_id, i.amount, i.status, i.method, i.created_at, i.paid_at, a.slot_time, a.status AS appt_status, "
             "p.name AS patient, d.name AS doctor FROM invoices i JOIN appointments a ON a.id=i.appointment_id "
             "JOIN patients p ON p.id=i.patient_id JOIN doctors d ON d.id=a.doctor_id "
             "WHERE (p.owner = '' OR p.owner = ?) ORDER BY a.slot_time DESC", (self._vis(),))

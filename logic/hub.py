@@ -310,7 +310,7 @@ class ClinicHub:
                 "appointments_today": sum(1 for r in today_rows if r["status"] not in ("cancelled", "no_show")),
                 "done_month": self.store.status_counts(month_start, today)["done"],
                 "revenue_month": sum(i["amount"] for i in month_inv),
-                "unpaid": sum(i["amount"] for i in invoices if i["status"] == "unpaid" and i["slot_time"] <= now.strftime("%Y-%m-%d %H:%M")),
+                "unpaid": sum(i["amount"] for i in invoices if i["status"] == "unpaid" and i.get("appt_status") != "cancelled" and month_start <= i["slot_time"][:10] <= today),
                 "waiting": len(self.store.waiting_rows()),
                 "doctors": len(self.db.list_doctors()),
             },
