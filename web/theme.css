@@ -96,7 +96,7 @@
 .notif .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--soft-ink); display: grid; place-items: center; flex: none; }
 .notif small { color: var(--muted); display: block; }
 .hero { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 22px; padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-.hero h2 { color: var(--ink); } .hero p { color: var(--muted); }
+.hero h1, .hero h2 { color: var(--ink); } .hero p { color: var(--muted); }
 .hero .btn.ghost { background: var(--head); color: var(--ink); border-color: var(--line); }
 .hero .btn.light { background: var(--accent); color: var(--on-accent); }
 .bar-split { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--head); }
@@ -291,9 +291,9 @@ select { min-height: 44px; }
   .nav a span { display: none; }
 }
 
-.ftr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-top: 26px; padding: 18px 28px 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+.ftr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-top: 26px; padding: 18px 28px 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .ftr b { color: var(--ink); font-weight: 750; }
 .ftr nav { margin-inline-start: auto; display: flex; gap: 16px; flex-wrap: wrap; }
-.ftr a { color: var(--ink); text-decoration: none; font-weight: 600; }
+.ftr a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
 .ftr a:hover { color: var(--accent); }
 @media (max-width: 720px) { .ftr { padding: 16px 18px 20px; } .ftr nav { margin-inline-start: 0; } }

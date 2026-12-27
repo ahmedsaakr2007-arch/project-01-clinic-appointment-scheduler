@@ -114,7 +114,7 @@
     return r;
   }
   function load(path) { return A(path).then(function (r) { return withLocal(path, r); }).catch(function (e) { K.fail(e); throw e; }); }
-  function title(t, sub, actions) { return h('div', {class: 'page-title'}, h('div', null, h('h2', null, t), sub ? h('p', null, sub) : null), actions ? h('div', {class: 'row'}, actions) : null); }
+  function title(t, sub, actions) { return h('div', {class: 'page-title'}, h('div', null, h('h1', null, t), sub ? h('p', null, sub) : null), actions ? h('div', {class: 'row'}, actions) : null); }
   function greeting() { var hr = new Date().getHours(); return hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'; }
 
   /* ---------------------------------------------------------------- shell */
@@ -272,7 +272,7 @@
     K.loading(root);
     Promise.all([load('dashboard'), load('doctors'), load('marks?month=' + state.month)]).then(function (r) {
       var d = r[0], docs = r[1], marks = r[2], s = d.stats; K.clear(root);
-      root.appendChild(h('div', {class: 'hero'}, h('div', null, h('h2', null, greeting() + ', front desk'),
+      root.appendChild(h('div', {class: 'hero'}, h('div', null, h('h1', null, greeting() + ', front desk'),
         h('p', null, s.appointments_today + ' visits today, ' + s.waiting + ' people on the waiting list.')),
         h('div', {class: 'row'}, K.btn('New appointment', 'light', function () { go('appointments'); }, 'plus'), K.btn('Add patient', 'ghost', function () { addPatient(); }, 'user'))));
       var left = h('div', {class: 'stack'}), right = h('div', {class: 'stack'});
